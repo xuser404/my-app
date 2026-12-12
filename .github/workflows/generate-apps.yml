@@ -46,6 +46,18 @@ jobs:
                                  capture_output=True, text=True)
               return r.stdout.strip() or None
 
+          # Keep hand-written descriptions: matched by exact APK filename.
+          existing = {}
+          if os.path.exists("apps.json"):
+              try:
+                  with open("apps.json", encoding="utf-8") as fh:
+                      old = json.load(fh)
+              except (OSError, ValueError) as err:
+                  raise SystemExit("apps.json is not valid JSON (" + str(err) + "). Fix it first so your descriptions are not lost.")
+              for entry in (old.get("apps", []) if isinstance(old, dict) else old):
+                  if isinstance(entry, dict) and isinstance(entry.get("file"), str) and isinstance(entry.get("details"), str):
+                      existing[entry["file"]] = entry["details"]
+
           files = sorted(f for f in os.listdir(".") if os.path.isfile(f))
           icons_exact, icons_lower = {}, {}
           for f in files:
@@ -62,6 +74,7 @@ jobs:
               apps.append({
                   "name": name,
                   "file": f,
+                  "details": existing.get(f, ""),
                   "url": urllib.parse.quote(f),
                   "icon": (urllib.parse.quote(icon) + "?v=" + sha256(icon)[:8]) if icon else None,
                   "size": os.path.getsize(f),
