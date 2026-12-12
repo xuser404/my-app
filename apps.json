@@ -1,3 +1,22 @@
 {
-  "apps": []
+  "apps": [
+    {
+      "name": "File pass",
+      "file": "File pass.apk",
+      "url": "File%20pass.apk",
+      "icon": "File%20pass.png?v=f5dca22e",
+      "size": 5596784,
+      "sha256": "73f2de9552b26f0ab8a36b66fc3cad4ee8a5d6e49f340c57e1573fa87234354c",
+      "updated": "2026-12-12T22:26:27+06:00"
+    },
+    {
+      "name": "x note",
+      "file": "x note.apk",
+      "url": "x%20note.apk",
+      "icon": "x%20note.png?v=2d6b454a",
+      "size": 1147900,
+      "sha256": "0602b7d3e781da08763e767d1725e5896392ebc0bc0bdcb1c834456a80ed7ac6",
+      "updated": "2026-12-12T22:00:20+06:00"
+    }
+  ]
 }
