@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My App — Your Personal App Store</title>
+<meta name="description" content="Explore and download my collection of Android applications.">
+<link rel="icon" href="favicon.png">
+<style>
+:root{--bg:#f6f8fc;--surface:#fff;--text:#14213d;--muted:#5b6780;--line:#e1e7f2;--accent:#1a73e8;--accent-d:#1257b8;--accent-soft:#e8f0fe;--shadow:0 1px 2px rgba(20,33,61,.06),0 6px 20px rgba(20,33,61,.06)}
+:root[data-theme="dark"]{--bg:#0e1320;--surface:#171e30;--text:#e8edf8;--muted:#9aa6c0;--line:#27304a;--accent:#6aa4ff;--accent-d:#8bb8ff;--accent-soft:#1d2b4d;--shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.3)}
+*{box-sizing:border-box;margin:0}
+html{scroll-behavior:smooth;scroll-padding-top:76px;overflow-x:hidden}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.5;min-height:100vh;display:flex;flex-direction:column;overflow-x:hidden}
+a{color:inherit;text-decoration:none}
+button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.wrap{width:100%;max-width:1100px;margin:0 auto;padding:0 18px}
+header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--surface) 92%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.bar{display:flex;align-items:center;gap:10px;height:64px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:1.2rem;letter-spacing:-.02em;margin-right:auto;min-width:0}
+.brand img{height:34px;width:auto;max-width:120px;border-radius:8px}
+.mark{width:34px;height:34px;border-radius:10px;background:var(--accent);color:#fff;display:grid;place-items:center;font-size:1rem}
+nav{display:flex;gap:4px}
+nav a{padding:8px 12px;border-radius:10px;font-weight:600;color:var(--muted)}
+nav a:hover{background:var(--accent-soft);color:var(--accent)}
+.ib{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:var(--muted)}
+.ib:hover{background:var(--accent-soft);color:var(--accent)}
+.ib svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.spin .ib-r svg{animation:rot .8s linear infinite}
+@keyframes rot{to{transform:rotate(360deg)}}
+.hero{padding:44px 0 26px}
+.hero h1{font-size:clamp(1.9rem,6vw,3rem);line-height:1.1;letter-spacing:-.03em;max-width:15ch}
+.hero p{color:var(--muted);margin:12px 0 22px;font-size:1.05rem;max-width:46ch}
+.search{display:flex;align-items:center;gap:10px;background:var(--surface);border:2px solid var(--line);border-radius:16px;padding:0 16px;max-width:560px;box-shadow:var(--shadow)}
+.search:focus-within{border-color:var(--accent)}
+.search svg{width:20px;height:20px;flex:none;fill:none;stroke:var(--muted);stroke-width:2;stroke-linecap:round}
+.search input{flex:1;min-width:0;height:52px;border:0;background:none;color:var(--text);font:inherit;outline:0}
+.stats{display:flex;gap:12px;margin-top:22px;flex-wrap:wrap}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 18px;min-width:150px}
+.stat b{display:block;font-size:1.6rem;line-height:1.2;color:var(--accent)}
+.stat span{color:var(--muted);font-size:.9rem}
+main{flex:1}
+section{padding:18px 0}
+h2{font-size:1.3rem;letter-spacing:-.01em;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:16px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:14px;cursor:pointer;transition:transform .15s,border-color .15s;min-width:0}
+.card:hover{transform:translateY(-3px);border-color:var(--accent)}
+.top{display:flex;gap:14px;align-items:center;min-width:0}
+.icon{width:64px;height:64px;border-radius:16px;object-fit:cover;background:var(--accent-soft);flex:none}
+.meta{min-width:0}
+.name{font-weight:700;font-size:1.1rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.file{color:var(--muted);font-size:.85rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pill{display:inline-block;margin-top:4px;font-size:.75rem;font-weight:700;color:var(--accent);background:var(--accent-soft);border-radius:999px;padding:2px 9px}
+.acts{display:flex;gap:8px}
+.btn{flex:1;min-height:44px;border-radius:12px;font-weight:700;padding:0 14px;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn.p{background:var(--accent);color:#fff}
+.btn.p:hover{background:var(--accent-d)}
+.btn.s{background:var(--accent-soft);color:var(--accent)}
+.btn.s:hover{filter:brightness(.96)}
+[data-theme="dark"] .btn.p{color:#0e1320}
+.state{text-align:center;padding:48px 18px;background:var(--surface);border:1px dashed var(--line);border-radius:20px}
+.state h3{margin-bottom:6px}
+.state p{color:var(--muted);max-width:52ch;margin:0 auto 14px}
+.state .btn{flex:none;display:inline-flex}
+.sk{height:142px;border-radius:20px;background:linear-gradient(90deg,var(--surface) 25%,var(--accent-soft) 50%,var(--surface) 75%);background-size:200% 100%;animation:sh 1.2s infinite}
+@keyframes sh{to{background-position:-200% 0}}
+.loading{display:flex;align-items:center;gap:10px;color:var(--muted);margin-bottom:14px;font-weight:600}
+.dot{width:18px;height:18px;border:3px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:rot .8s linear infinite}
+dialog{border:0;border-radius:24px;padding:0;width:min(440px,calc(100vw - 28px));background:var(--surface);color:var(--text);box-shadow:0 20px 60px rgba(0,0,0,.35);margin:auto}
+dialog::backdrop{background:rgba(10,15,30,.55)}
+dialog[open]{animation:pop .18s ease-out}
+@keyframes pop{from{transform:scale(.96);opacity:0}}
+.dh{padding:24px 22px 8px;display:flex;gap:16px;align-items:center}
+.dh .icon{width:80px;height:80px;border-radius:20px}
+.dh h3{font-size:1.4rem;letter-spacing:-.02em;overflow-wrap:anywhere}
+dl{margin:8px 22px 0;border-top:1px solid var(--line)}
+dl div{display:flex;justify-content:space-between;gap:14px;padding:11px 0;border-bottom:1px solid var(--line);font-size:.95rem}
+dt{color:var(--muted)}
+dd{text-align:right;overflow-wrap:anywhere;font-weight:600}
+.df{padding:18px 22px 22px;display:flex;gap:8px}
+#toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,30px);background:#14213d;color:#fff;padding:12px 18px;border-radius:12px;opacity:0;pointer-events:none;transition:.25s;z-index:50;max-width:calc(100vw - 28px);font-weight:600;text-align:center}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+footer{border-top:1px solid var(--line);background:var(--surface);padding:26px 0;margin-top:30px;text-align:center;color:var(--muted);font-size:.9rem}
+footer b{color:var(--text);display:block;font-size:1.05rem}
+@media(max-width:640px){nav{display:none}.hero{padding-top:28px}.stat{flex:1;min-width:130px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap bar">
+    <a class="brand" href="#top" aria-label="My App home">
+      <img id="logo" src="logo.png" alt="My App" onerror="this.replaceWith(textLogo())">
+    </a>
+    <nav aria-label="Main"><a href="#top">Home</a><a href="#all">All Apps</a></nav>
+    <button class="ib" id="searchBtn" aria-label="Search apps"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
+    <button class="ib ib-r" id="refreshBtn" aria-label="Scan repository again"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg></button>
+    <button class="ib" id="themeBtn" aria-label="Switch light or dark mode"><svg viewBox="0 0 24 24"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z"/></svg></button>
+  </div>
+</header>
+
+<main id="top">
+  <div class="wrap">
+    <div class="hero">
+      <h1>Discover Your Favorite Apps</h1>
+      <p>Explore and download my collection of Android applications.</p>
+      <label class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="q" type="search" placeholder="Search by app name or file name" autocomplete="off" aria-label="Search apps"></label>
+      <div class="stats">
+        <div class="stat"><b id="sApps">–</b><span>Total Applications</span></div>
+        <div class="stat"><b id="sDl">–</b><span>Available Downloads</span></div>
+      </div>
+    </div>
+    <div id="status"></div>
+    <section id="latestSec" hidden><h2>Latest Applications</h2><div class="grid" id="latest"></div></section>
+    <section id="all"><h2>All Applications</h2><div class="grid" id="list"></div></section>
+  </div>
+</main>
+
+<footer><div class="wrap">
+  <b>My App</b>Your Personal App Store
+  <p style="margin-top:8px">All applications are provided by the site owner.</p>
+  <p>© <span id="yr"></span> My App. All rights reserved.</p>
+</div></footer>
+
+<dialog id="dlg" aria-labelledby="dName"></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* ===== SETTINGS: change these three lines ===== */
+const GITHUB_USERNAME = "xuser404";
+const GITHUB_REPOSITORY = "my-app";
+const GITHUB_BRANCH = "main";
+/* ============================================== */
+
+const CACHE_MINUTES = 5, MAX_DATE_LOOKUPS = 30;
+const API = `https://api.github.com/repos/${GITHUB_USERNAME}/${GITHUB_REPOSITORY}`;
+const CACHE_KEY = `myapp:v2:${GITHUB_USERNAME}/${GITHUB_REPOSITORY}@${GITHUB_BRANCH}`;
+const DEFAULT_ICON = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#1a73e8"/><path d="M20 28h24v14a4 4 0 0 1-4 4H24a4 4 0 0 1-4-4zM24 28a8 8 0 0 1 16 0" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>');
+
+const $ = id => document.getElementById(id);
+const state = { apps: [], query: "", scanning: false };
+class ScanError extends Error { constructor(kind, msg) { super(msg); this.kind = kind; } }
+
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+function textLogo() {
+  const s = document.createElement("span");
+  s.className = "brand"; s.style.margin = "0";
+  s.innerHTML = '<span class="mark">M</span><span>My App</span>';
+  return s;
+}
+function prettyName(id) {
+  return id.replace(/[_\-.]+/g, " ").replace(/([a-z])([A-Z])/g, "$1 $2").trim()
+    .split(/\s+/).map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(" ") || id;
+}
+function fmtSize(b) {
+  if (!b && b !== 0) return "";
+  if (b < 1024) return b + " B";
+  if (b < 1048576) return (b / 1024).toFixed(1) + " KB";
+  return (b / 1048576).toFixed(1) + " MB";
+}
+function fmtDate(iso) {
+  const d = new Date(iso);
+  return isNaN(d) ? "" : d.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+}
+function toast(msg) {
+  const t = $("toast"); t.textContent = msg; t.classList.add("on");
+  clearTimeout(toast.id); toast.id = setTimeout(() => t.classList.remove("on"), 3200);
+}
+
+/* Same-origin relative URL on GitHub Pages (makes the download attribute work); raw URL anywhere else. */
+function fileUrl(f) {
+  const onPages = location.hostname.toLowerCase() === GITHUB_USERNAME.toLowerCase() + ".github.io";
+  const enc = f.path.split("/").map(encodeURIComponent).join("/");
+  return onPages ? enc : `https://raw.githubusercontent.com/${GITHUB_USERNAME}/${GITHUB_REPOSITORY}/${encodeURIComponent(GITHUB_BRANCH)}/${enc}`;
+}
+
+async function ghFetch(url) {
+  let res;
+  try { res = await fetch(url, { headers: { Accept: "application/vnd.github+json" } }); }
+  catch (e) { throw new ScanError("network", "Could not reach GitHub. Check your internet connection and try again."); }
+  if (res.status === 429 || (res.status === 403 && res.headers.get("x-ratelimit-remaining") === "0")) {
+    const r = +res.headers.get("x-ratelimit-reset");
+    const when = r ? new Date(r * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "a little later";
+    throw new ScanError("rate", `GitHub's request limit was reached. Try again after ${when}.`);
+  }
+  return res;
+}
+
+/* Lists a folder; follows pagination; returns null if the folder does not exist. */
+async function listDir(dir) {
+  let url = `${API}/contents/${dir}?ref=${encodeURIComponent(GITHUB_BRANCH)}&per_page=100`, out = [];
+  while (url) {
+    const res = await ghFetch(url);
+    if (res.status === 404) return null;
+    if (!res.ok) throw new ScanError("api", `GitHub returned an error (${res.status}). Check the settings at the top of index.html.`);
+    const data = await res.json();
+    if (!Array.isArray(data)) return null;
+    out.push(...data);
+    const m = (res.headers.get("link") || "").match(/<([^>]+)>;\s*rel="next"/);
+    url = m ? m[1] : null;
+  }
+  return out;
+}
+
+async function lookupDate(app) {
+  const res = await ghFetch(`${API}/commits?path=${encodeURIComponent(app.path)}&sha=${encodeURIComponent(GITHUB_BRANCH)}&per_page=1`);
+  if (!res.ok) return null;
+  const c = await res.json();
+  return c[0] && c[0].commit ? (c[0].commit.committer || c[0].commit.author || {}).date || null : null;
+}
+
+async function scan(force) {
+  if (state.scanning) return;
+  if (GITHUB_USERNAME.startsWith("YOUR_") || GITHUB_REPOSITORY.startsWith("YOUR_")) {
+    return showMessage("Set up your repository", "Open index.html and replace YOUR_GITHUB_USERNAME and YOUR_REPOSITORY_NAME at the top of the script with your own GitHub details.");
+  }
+  if (!force) {
+    try {
+      const c = JSON.parse(localStorage.getItem(CACHE_KEY) || "null");
+      if (c && Date.now() - c.t < CACHE_MINUTES * 60000) { state.apps = c.apps; return render(); }
+    } catch (e) { /* cache unavailable */ }
+  }
+  state.scanning = true; document.body.classList.add("spin"); showLoading();
+  try {
+    const files = await listDir("");
+    if (files === null) return showMessage("Repository not found", `Could not read ${GITHUB_USERNAME}/${GITHUB_REPOSITORY} (branch “${GITHUB_BRANCH}”). Make sure the repository is public and the settings at the top of index.html are correct.`, true);
+    const iconMap = new Map();
+    files.forEach(f => { if (f.type === "file" && /\.png$/i.test(f.name) && f.name.length > 4) iconMap.set(f.name.slice(0, -4).toLowerCase(), f); });
+    state.apps = files.filter(f => f.type === "file" && /\.apk$/i.test(f.name) && f.name.length > 4).map(f => {
+      const id = f.name.slice(0, -4), ic = iconMap.get(id.toLowerCase());
+      return { id, file: f.name, path: f.path, size: f.size, sha: f.sha, url: fileUrl(f), icon: ic ? fileUrl(ic) + "?v=" + ic.sha.slice(0, 7) : null, date: null };
+    });
+    render();
+    await loadDates();
+    try { localStorage.setItem(CACHE_KEY, JSON.stringify({ t: Date.now(), apps: state.apps })); } catch (e) { /* ignore */ }
+  } catch (e) {
+    showMessage(e.kind === "rate" ? "Request limit reached" : e.kind === "network" ? "Connection problem" : "Could not scan the repository", e.message || "Something went wrong.", true);
+  } finally { state.scanning = false; document.body.classList.remove("spin"); }
+}
+
+async function loadDates() {
+  const targets = state.apps.slice(0, MAX_DATE_LOOKUPS);
+  try {
+    const dates = await Promise.all(targets.map(lookupDate));
+    targets.forEach((a, i) => a.date = dates[i]);
+  } catch (e) { return; /* dates are optional (e.g. rate limit) */ }
+  render();
+}
+
+function showLoading() {
+  $("status").innerHTML = '<div class="loading"><span class="dot"></span>Scanning repository…</div>';
+  $("latestSec").hidden = true;
+  $("list").innerHTML = '<div class="sk"></div><div class="sk"></div><div class="sk"></div>';
+}
+function showMessage(title, text, retry) {
+  $("status").innerHTML = "";
+  $("latestSec").hidden = true;
+  $("sApps").textContent = $("sDl").textContent = "–";
+  $("list").innerHTML = `<div class="state" style="grid-column:1/-1"><h3>${esc(title)}</h3><p>${esc(text)}</p>${retry ? '<button class="btn p" id="retryBtn">Try again</button>' : ""}</div>`;
+  const r = $("retryBtn"); if (r) r.onclick = () => scan(true);
+}
+
+function cardHtml(a) {
+  return `<article class="card" data-id="${esc(a.file)}" tabindex="0" aria-label="${esc(prettyName(a.id))}">
+    <div class="top"><img class="icon" loading="lazy" alt="" src="${esc(a.icon || "default-icon.png")}" data-fallback="1">
+      <div class="meta"><div class="name">${esc(prettyName(a.id))}</div><div class="file">${esc(a.file)}</div><span class="pill">APK${a.size ? " · " + fmtSize(a.size) : ""}</span></div></div>
+    <div class="acts"><button class="btn p" data-act="dl">Download</button><button class="btn s" data-act="info">Details</button></div></article>`;
+}
+
+function render() {
+  const q = state.query.trim().toLowerCase();
+  const apps = state.apps;
+  $("status").innerHTML = "";
+  $("sApps").textContent = apps.length;
+  $("sDl").textContent = apps.filter(a => a.size > 0).length;
+  if (!apps.length) {
+    $("latestSec").hidden = true;
+    return showMessage("No apps yet", "Upload .apk files to the root of your repository, with a .png of the same name for each icon (e.g. Note.apk and Note.png), then press refresh.", true);
+  }
+  const byDate = apps.some(a => a.date);
+  const sorted = [...apps].sort((a, b) => byDate ? (b.date || "").localeCompare(a.date || "") : a.id.localeCompare(b.id));
+  const hits = sorted.filter(a => !q || prettyName(a.id).toLowerCase().includes(q) || a.file.toLowerCase().includes(q));
+  const latest = sorted.filter(a => a.date).slice(0, 4);
+  $("latestSec").hidden = !(byDate && !q && apps.length > 1);
+  $("latest").innerHTML = latest.map(cardHtml).join("");
+  $("list").innerHTML = hits.length ? hits.map(cardHtml).join("")
+    : `<div class="state" style="grid-column:1/-1"><h3>No apps match “${esc(state.query.trim())}”</h3><p>Try a different name or clear the search box to see every app.</p></div>`;
+}
+
+function findApp(file) { return state.apps.find(a => a.file === file); }
+
+function download(a) {
+  const l = document.createElement("a");
+  l.href = a.url; l.download = a.file; l.rel = "noopener";
+  document.body.appendChild(l); l.click(); l.remove();
+  toast(`Downloading ${a.file}… check your notifications or Downloads folder.`);
+}
+
+function openDetails(a) {
+  const rows = [["File name", a.file], a.size ? ["File size", fmtSize(a.size)] : null,
+    a.date ? ["Last updated", fmtDate(a.date)] : null, a.sha ? ["Git SHA", a.sha.slice(0, 7)] : null].filter(Boolean);
+  $("dlg").innerHTML = `<div class="dh"><img class="icon" alt="" src="${esc(a.icon || "default-icon.png")}" data-fallback="1"><div><h3 id="dName">${esc(prettyName(a.id))}</h3><div class="file">Android app</div></div></div>
+    <dl>${rows.map(r => `<div><dt>${r[0]}</dt><dd>${esc(r[1])}</dd></div>`).join("")}</dl>
+    <div class="df"><button class="btn s" data-act="close">Close</button><button class="btn p" data-act="dl" data-id="${esc(a.file)}">Download</button></div>`;
+  $("dlg").showModal();
+}
+
+/* Icon fallback: matching PNG → default-icon.png → built-in icon (never an unrelated app icon) */
+document.addEventListener("error", e => {
+  const i = e.target;
+  if (i.tagName !== "IMG" || !i.dataset.fallback) return;
+  if (i.dataset.fallback === "1" && !i.src.includes("default-icon.png")) { i.dataset.fallback = "2"; i.src = "default-icon.png"; }
+  else if (i.dataset.fallback !== "3") { i.dataset.fallback = "3"; i.src = DEFAULT_ICON; }
+}, true);
+
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-act]"), card = e.target.closest(".card");
+  if (b && b.dataset.act === "close") return $("dlg").close();
+  const id = b && b.dataset.id ? b.dataset.id : card && card.dataset.id;
+  const a = id && findApp(id);
+  if (!a) { if (e.target === $("dlg")) $("dlg").close(); return; }
+  if (b && b.dataset.act === "dl") download(a); else openDetails(a);
+});
+document.addEventListener("keydown", e => {
+  const card = e.target.closest && e.target.closest(".card");
+  if (card && e.target === card && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); const a = findApp(card.dataset.id); if (a) openDetails(a); }
+});
+
+$("q").addEventListener("input", e => { state.query = e.target.value; if (state.apps.length) render(); });
+$("searchBtn").onclick = () => { $("q").scrollIntoView({ block: "center" }); $("q").focus(); };
+$("refreshBtn").onclick = () => scan(true);
+$("themeBtn").onclick = () => {
+  const t = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+  document.documentElement.dataset.theme = t;
+  try { localStorage.setItem("myapp:theme", t); } catch (e) { /* ignore */ }
+};
+
+(function init() {
+  let t = null;
+  try { t = localStorage.getItem("myapp:theme"); } catch (e) { /* ignore */ }
+  if (!t) t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  document.documentElement.dataset.theme = t;
+  $("yr").textContent = new Date().getFullYear();
+  scan(false);
+})();
+</script>
+</body>
+</html>
