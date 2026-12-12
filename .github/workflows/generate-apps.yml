@@ -1,0 +1,100 @@
+name: Generate apps.json
+
+on:
+  push:
+    branches: [main]
+    # Only runs when a root-level APK/PNG changes (added, modified or deleted),
+    # or when this workflow file changes. apps.json is NOT listed, so the commit
+    # this workflow makes can never trigger it again (no loops).
+    paths:
+      - "*.[aA][pP][kK]"
+      - "*.[pP][nN][gG]"
+      - ".github/workflows/generate-apps.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: generate-apps
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Generate apps.json
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, os, subprocess, urllib.parse
+
+          def sha256(path):
+              h = hashlib.sha256()
+              with open(path, "rb") as f:
+                  for chunk in iter(lambda: f.read(1024 * 1024), b""):
+                      h.update(chunk)
+              return h.hexdigest()
+
+          def last_commit_date(path):
+              r = subprocess.run(["git", "log", "-1", "--format=%cI", "--", path],
+                                 capture_output=True, text=True)
+              return r.stdout.strip() or None
+
+          files = sorted(f for f in os.listdir(".") if os.path.isfile(f))
+          icons_exact, icons_lower = {}, {}
+          for f in files:
+              if f.lower().endswith(".png") and len(f) > 4:
+                  icons_exact.setdefault(f[:-4], f)
+                  icons_lower.setdefault(f[:-4].lower(), f)
+
+          apps = []
+          for f in files:
+              if not (f.lower().endswith(".apk") and len(f) > 4):
+                  continue
+              name = f[:-4]
+              icon = icons_exact.get(name) or icons_lower.get(name.lower())
+              apps.append({
+                  "name": name,
+                  "file": f,
+                  "url": urllib.parse.quote(f),
+                  "icon": (urllib.parse.quote(icon) + "?v=" + sha256(icon)[:8]) if icon else None,
+                  "size": os.path.getsize(f),
+                  "sha256": sha256(f),
+                  "updated": last_commit_date(f),
+              })
+
+          apps.sort(key=lambda a: a["name"].lower())
+          # No timestamp on purpose: output only changes when the files change.
+          with open("apps.json", "w", encoding="utf-8") as out:
+              json.dump({"apps": apps}, out, indent=2, ensure_ascii=False)
+              out.write("\n")
+          print(f"apps.json written with {len(apps)} app(s)")
+          PY
+
+      - name: Commit apps.json if it changed
+        id: commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add apps.json
+          if git diff --cached --quiet; then
+            echo "apps.json unchanged"
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            git commit -m "Update apps.json [skip ci]"
+            git pull --rebase --autostash origin main || true
+            git push
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Rebuild GitHub Pages
+        if: steps.commit.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/${{ github.repository }}/pages/builds" || echo "Pages rebuild request skipped"
