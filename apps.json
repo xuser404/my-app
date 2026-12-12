@@ -3,6 +3,7 @@
     {
       "name": "File pass",
       "file": "File pass.apk",
+      "details": "",
       "url": "File%20pass.apk",
       "icon": "File%20pass.png?v=f5dca22e",
       "size": 5596784,
@@ -12,6 +13,7 @@
     {
       "name": "x note",
       "file": "x note.apk",
+      "details": "",
       "url": "x%20note.apk",
       "icon": "x%20note.png?v=2d6b454a",
       "size": 1147900,
