@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My App</title>
+<meta name="description" content="My App — Android app store.">
+<meta name="theme-color" content="#050a18">
+<link rel="icon" href="favicon.png">
+<style>
+:root{--bg:#050a18;--text:#eaf0ff;--muted:#8d9bc2;--accent:#5b9bff;--accent2:#2a6bff;--glass:rgba(255,255,255,.06);--glass2:rgba(255,255,255,.02);--gb:rgba(255,255,255,.11);--hi:rgba(255,255,255,.16);--sheen:rgba(255,255,255,.13);--glow:rgba(70,130,255,.4);--panel:rgba(12,20,44,.8);--shadow:0 10px 30px -12px rgba(0,0,0,.65)}
+:root[data-theme="light"]{--bg:#e9effb;--text:#0f1b3a;--muted:#5a6a91;--accent:#2a6bff;--accent2:#1a56d6;--glass:rgba(255,255,255,.75);--glass2:rgba(255,255,255,.5);--gb:rgba(30,60,130,.13);--hi:rgba(255,255,255,.95);--sheen:rgba(255,255,255,.8);--glow:rgba(42,107,255,.3);--panel:rgba(255,255,255,.88);--shadow:0 10px 28px -14px rgba(30,60,130,.4)}
+*{box-sizing:border-box;margin:0}
+html{background:var(--bg);color-scheme:dark;scroll-behavior:smooth;scroll-padding-top:72px;overflow-x:hidden}
+:root[data-theme="light"]{color-scheme:light}
+body{font-family:"SF Pro Display","SF Pro Text",Inter,"Segoe UI",Roboto,system-ui,-apple-system,sans-serif;color:var(--text);line-height:1.45;min-height:100vh;display:flex;flex-direction:column;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:-10% -10% auto -10%;height:70vh;z-index:-1;pointer-events:none;background:radial-gradient(60% 60% at 20% 20%,rgba(46,110,255,.3),transparent 70%),radial-gradient(45% 50% at 88% 8%,rgba(96,72,255,.17),transparent 70%)}
+body::after{content:"";position:fixed;inset:auto -10% -20% -10%;height:60vh;z-index:-1;pointer-events:none;background:radial-gradient(55% 55% at 70% 80%,rgba(30,90,220,.2),transparent 70%)}
+:root[data-theme="light"] body::before,:root[data-theme="light"] body::after{opacity:.45}
+@media(min-width:900px) and (prefers-reduced-motion:no-preference){body::before{animation:drift 26s ease-in-out infinite alternate}}
+@keyframes drift{to{transform:translate3d(4%,6%,0) scale(1.08)}}
+a{color:inherit;text-decoration:none}
+button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wrap{width:100%;max-width:1100px;margin:0 auto;padding:0 16px}
+header{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 68%,transparent);backdrop-filter:blur(18px) saturate(150%);-webkit-backdrop-filter:blur(18px) saturate(150%);border-bottom:1px solid var(--gb);animation:up .6s cubic-bezier(.2,.7,.2,1) both}
+header::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;background:linear-gradient(90deg,transparent,var(--accent),transparent);opacity:.4}
+.bar{display:flex;align-items:center;gap:8px;height:58px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.15rem;letter-spacing:-.02em;margin-right:auto;min-width:0}
+.brand img{height:32px;width:auto;max-width:120px;border-radius:8px}
+.mark{width:32px;height:32px;border-radius:10px;background:linear-gradient(135deg,#6aa4ff,#2a6bff);color:#fff;display:grid;place-items:center;font-size:.95rem;box-shadow:0 4px 14px -4px var(--glow),inset 0 1px 0 rgba(255,255,255,.4)}
+.ib{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:var(--muted);background:var(--glass);border:1px solid var(--gb);transition:color .2s,border-color .2s,transform .1s}
+.ib:hover{color:var(--accent);border-color:var(--accent)}
+.ib:active{transform:scale(.92)}
+.ib svg,.btn svg{fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round}
+.ib svg{width:19px;height:19px;stroke-width:2}
+.spin .ib-r svg{animation:rot .8s linear infinite}
+@keyframes rot{to{transform:rotate(360deg)}}
+@keyframes up{from{opacity:0;transform:translateY(10px)}}
+.hero{padding:34px 0 20px;animation:up .6s .08s cubic-bezier(.2,.7,.2,1) both}
+.hero h1{font-size:clamp(2rem,7vw,3.1rem);line-height:1.05;letter-spacing:-.035em;font-weight:700;margin-bottom:18px}
+.search{display:flex;align-items:center;gap:10px;background:linear-gradient(145deg,var(--glass),var(--glass2));border:1px solid var(--gb);border-radius:16px;padding:0 16px;max-width:520px;box-shadow:inset 0 1px 0 var(--hi),var(--shadow);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);transition:border-color .2s,box-shadow .25s,transform .2s}
+.search:focus-within{border-color:var(--accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 22%,transparent),0 10px 36px -10px var(--glow);transform:translateY(-1px)}
+.search svg{width:19px;height:19px;flex:none;fill:none;stroke:var(--muted);stroke-width:2;stroke-linecap:round}
+.search input{flex:1;min-width:0;height:50px;border:0;background:none;color:var(--text);font:inherit;outline:0}
+.search input::placeholder{color:var(--muted)}
+main{flex:1}
+section{padding:14px 0}
+.sec{display:flex;align-items:baseline;gap:8px;margin-bottom:12px}
+h2{font-size:1.15rem;font-weight:650;letter-spacing:-.02em}
+.cnt{color:var(--muted);font-size:.9rem;font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.one{display:grid;grid-template-columns:minmax(0,1fr)}
+@media(min-width:640px){.grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}}
+@media(min-width:960px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.card{position:relative;overflow:hidden;background:linear-gradient(150deg,var(--glass),var(--glass2));border:1px solid var(--gb);border-radius:20px;padding:12px;box-shadow:inset 0 1px 0 var(--hi),var(--shadow);display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;cursor:pointer;transition:transform .2s ease,border-color .2s,box-shadow .25s;min-width:0}
+.card::before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 35%,var(--sheen) 50%,transparent 65%);transform:translateX(-130%)}
+.card.in{animation:rise .45s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--i,0)*45ms)}
+@keyframes rise{from{opacity:0;transform:translateY(14px) scale(.97)}}
+.card:active{transform:scale(.98)}
+@media(hover:hover){
+ .card:hover{transform:translateY(-4px);border-color:color-mix(in srgb,var(--accent) 60%,transparent);box-shadow:inset 0 1px 0 var(--hi),0 0 0 1px color-mix(in srgb,var(--accent) 25%,transparent),0 16px 44px -10px var(--glow)}
+ .card:hover::before{transform:translateX(130%);transition:transform .8s ease}
+ .card:hover .icon{transform:scale(1.06)}
+}
+@media(min-width:900px) and (hover:hover){.card{backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}}
+.top{display:flex;flex-direction:column;align-items:center;gap:9px;min-width:0;width:100%;flex:1}
+.icon{width:clamp(54px,17vw,68px);height:auto;aspect-ratio:1;border-radius:22%;object-fit:contain;background:var(--glass);box-shadow:0 6px 18px -6px rgba(0,0,0,.5),0 0 0 1px var(--gb);flex:none;transition:transform .25s ease}
+.meta{min-width:0;width:100%}
+.name{font-weight:650;font-size:.92rem;line-height:1.25;letter-spacing:-.01em;overflow-wrap:anywhere}
+.sz{margin-top:3px;color:var(--muted);font-size:.74rem;font-weight:500}
+.file{color:var(--muted);font-size:.85rem;overflow-wrap:anywhere}
+.acts{display:flex;flex-direction:column;gap:6px;width:100%}
+.btn{min-height:38px;border-radius:12px;font-weight:650;font-size:.85rem;padding:0 12px;display:inline-flex;align-items:center;justify-content:center;gap:7px;transition:transform .12s,filter .2s,box-shadow .2s,border-color .2s,opacity .2s}
+.acts .btn{width:100%}
+.btn svg{width:15px;height:15px;stroke-width:2.4}
+.btn:active{transform:scale(.95)}
+.btn[disabled]{opacity:.5;pointer-events:none}
+.btn.p{color:#fff;background:linear-gradient(135deg,#6aa4ff,#2a6bff);box-shadow:0 6px 16px -6px var(--glow),inset 0 1px 0 rgba(255,255,255,.35)}
+.btn.p:hover{filter:brightness(1.1);box-shadow:0 8px 22px -6px var(--glow),inset 0 1px 0 rgba(255,255,255,.4)}
+.btn.s{background:var(--glass);border:1px solid var(--gb);color:var(--text)}
+.btn.s:hover{border-color:var(--accent);color:var(--accent)}
+.card.feat{flex-direction:row;text-align:left;gap:14px;padding:14px}
+.feat .top{flex-direction:row;text-align:left;gap:14px;width:auto;flex:1}
+.feat .icon{width:72px}
+.feat .acts{width:128px;flex:none}
+.state{text-align:center;padding:40px 18px;background:linear-gradient(150deg,var(--glass),var(--glass2));border:1px dashed var(--gb);border-radius:20px}
+.state h3{margin-bottom:6px;font-weight:650}
+.state p{color:var(--muted);max-width:46ch;margin:0 auto 14px;font-size:.92rem}
+.state .btn{display:inline-flex;padding:0 22px}
+.sk{height:210px;border-radius:20px;border:1px solid var(--gb);background:linear-gradient(100deg,var(--glass2) 30%,var(--glass) 50%,var(--glass2) 70%);background-size:220% 100%;animation:sh 1.3s infinite}
+@keyframes sh{to{background-position:-220% 0}}
+.dot{width:18px;height:18px;border:3px solid var(--gb);border-top-color:var(--accent);border-radius:50%;animation:rot .8s linear infinite;flex:none}
+dialog{border:1px solid var(--gb);border-radius:26px;padding:0;width:min(420px,calc(100vw - 28px));background:var(--panel);backdrop-filter:blur(26px) saturate(150%);-webkit-backdrop-filter:blur(26px) saturate(150%);color:var(--text);box-shadow:0 30px 80px rgba(0,0,0,.5),inset 0 1px 0 var(--hi);margin:auto}
+dialog::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(160deg,rgba(255,255,255,.08),transparent 38%)}
+dialog::backdrop{background:rgba(3,7,18,.6)}
+dialog[open]{animation:pop .24s cubic-bezier(.2,.8,.2,1)}
+@keyframes pop{from{transform:scale(.94) translateY(8px);opacity:0}}
+dialog.closing{animation:out .18s ease-in forwards}
+@keyframes out{to{transform:scale(.96);opacity:0}}
+dialog[open]::backdrop{animation:fade .2s}
+dialog.closing::backdrop{animation:fadeout .18s forwards}
+@keyframes fade{from{opacity:0}}
+@keyframes fadeout{to{opacity:0}}
+.dh{padding:26px 22px 6px;display:flex;gap:16px;align-items:center}
+.dh .icon{width:84px;height:84px}
+.dh h3{font-size:1.35rem;font-weight:700;letter-spacing:-.025em;line-height:1.15;overflow-wrap:anywhere;margin-bottom:4px}
+.df{padding:18px 22px 22px;display:flex;gap:8px}
+.df .btn{flex:1}
+#sheet{margin:auto auto 0;max-width:100vw;width:min(460px,100%);border-radius:26px 26px 0 0}
+#sheet[open]{animation:slide .32s cubic-bezier(.2,.8,.2,1)}
+#sheet.closing{animation:slideout .2s ease-in forwards}
+@keyframes slide{from{transform:translateY(100%)}}
+@keyframes slideout{to{transform:translateY(100%)}}
+@media(min-width:640px){#sheet{margin:auto;border-radius:26px}}
+.sh{padding:28px 22px 24px;text-align:center}
+.sh .icon{width:88px;height:88px;margin:0 auto 14px}
+.sh h3{font-size:1.2rem;font-weight:700;letter-spacing:-.02em;overflow-wrap:anywhere}
+.st{display:flex;align-items:center;justify-content:center;gap:10px;margin:14px 0 4px;font-weight:650;min-height:28px}
+.ok{width:26px;height:26px;border-radius:50%;background:linear-gradient(135deg,#6aa4ff,#2a6bff);display:grid;place-items:center;flex:none;box-shadow:0 0 18px -2px var(--glow)}
+.ok.er{background:#d93025;box-shadow:none}
+.ok svg{width:15px;height:15px;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:26;stroke-dashoffset:26;animation:draw .35s .05s forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.sub{color:var(--muted);font-size:.88rem;min-height:1.3em;overflow-wrap:anywhere}
+.sh .df{padding:16px 0 0}
+#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,24px) scale(.96);background:var(--panel);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid var(--gb);color:var(--text);padding:11px 20px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .25s,transform .35s cubic-bezier(.2,1.2,.4,1);z-index:50;max-width:calc(100vw - 28px);font-weight:600;font-size:.9rem;box-shadow:0 12px 36px rgba(0,0,0,.4)}
+#toast.on{opacity:1;transform:translate(-50%,0) scale(1)}
+footer{padding:26px 0 30px;margin-top:24px;text-align:center;color:var(--muted);font-size:.85rem;border-top:1px solid var(--gb)}
+html.tt,html.tt *{transition:background-color .3s,color .3s,border-color .3s!important}
+@media(max-width:380px){.feat .acts{width:112px}.dh .icon{width:68px;height:68px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}html.tt,html.tt *{transition:none!important}.ok svg{stroke-dashoffset:0!important}.card::before{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap bar">
+    <a class="brand" href="#top" aria-label="My App">
+      <img id="logo" src="logo.png" alt="My App" onerror="this.replaceWith(textLogo())">
+    </a>
+    <button class="ib" id="searchBtn" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
+    <button class="ib ib-r" id="refreshBtn" aria-label="Refresh"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg></button>
+    <button class="ib" id="themeBtn" aria-label="Toggle theme"><svg viewBox="0 0 24 24"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z"/></svg></button>
+  </div>
+</header>
+
+<main id="top">
+  <div class="wrap">
+    <div class="hero">
+      <h1>Discover Apps</h1>
+      <label class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="q" type="search" placeholder="Search apps..." autocomplete="off" aria-label="Search apps"></label>
+    </div>
+    <div id="status" hidden></div>
+    <section id="featSec" hidden><div class="sec"><h2>Featured</h2></div><div class="one" id="feat"></div></section>
+    <section id="latestSec" hidden><div class="sec"><h2>Latest</h2></div><div class="grid" id="latest"></div></section>
+    <section id="all"><div class="sec"><h2>All Apps</h2><span class="cnt" id="count"></span></div><div class="grid" id="list"></div></section>
+  </div>
+</main>
+
+<footer>My App © 2026</footer>
+
+<dialog id="dlg" aria-labelledby="dName"></dialog>
+<dialog id="sheet" aria-label="Download"></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* ===== SETTINGS: change these three lines ===== */
+const GITHUB_USERNAME = "xuser404";
+const GITHUB_REPOSITORY = "my-app";
+const GITHUB_BRANCH = "main";
+/* ============================================== */
+
+const CACHE_MINUTES = 5, MAX_DATE_LOOKUPS = 30;
+const API = `https://api.github.com/repos/${GITHUB_USERNAME}/${GITHUB_REPOSITORY}`;
+const CACHE_KEY = `myapp:v2:${GITHUB_USERNAME}/${GITHUB_REPOSITORY}@${GITHUB_BRANCH}`;
+const DEFAULT_ICON = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#1a73e8"/><path d="M20 28h24v14a4 4 0 0 1-4 4H24a4 4 0 0 1-4-4zM24 28a8 8 0 0 1 16 0" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>');
+
+const $ = id => document.getElementById(id);
+const state = { apps: [], query: "", scanning: false };
+class ScanError extends Error { constructor(kind, msg) { super(msg); this.kind = kind; } }
+
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+function textLogo() {
+  const s = document.createElement("span");
+  s.className = "brand"; s.style.margin = "0";
+  s.innerHTML = '<span class="mark">M</span><span>My App</span>';
+  return s;
+}
+function prettyName(id) {
+  return id.replace(/[_\-]+/g, " ").replace(/\s+/g, " ").trim().split(" ")
+    .map(w => w === w.toLowerCase() ? w.charAt(0).toUpperCase() + w.slice(1) : w).join(" ") || id;
+}
+/* Ignores case, spaces, hyphens, underscores and any other punctuation */
+function normalizeSearch(text) {
+  return String(text).toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+}
+function fmtSize(b) {
+  if (!b && b !== 0) return "";
+  if (b < 1024) return b + " B";
+  if (b < 1048576) return (b / 1024).toFixed(1) + " KB";
+  return (b / 1048576).toFixed(1) + " MB";
+}
+function fmtDate(iso) {
+  const d = new Date(iso);
+  return isNaN(d) ? "" : d.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+}
+function toast(msg) {
+  const t = $("toast"); t.textContent = msg; t.classList.add("on");
+  clearTimeout(toast.id); toast.id = setTimeout(() => t.classList.remove("on"), 3200);
+}
+
+/* Same-origin relative URL on GitHub Pages (makes the download attribute work); raw URL anywhere else. */
+function fileUrl(f) {
+  const onPages = location.hostname.toLowerCase() === GITHUB_USERNAME.toLowerCase() + ".github.io";
+  const enc = f.path.split("/").map(encodeURIComponent).join("/");
+  return onPages ? enc : `https://raw.githubusercontent.com/${GITHUB_USERNAME}/${GITHUB_REPOSITORY}/${encodeURIComponent(GITHUB_BRANCH)}/${enc}`;
+}
+
+async function ghFetch(url) {
+  let res;
+  try { res = await fetch(url, { headers: { Accept: "application/vnd.github+json" } }); }
+  catch (e) { throw new ScanError("network", "Could not reach GitHub. Check your internet connection and try again."); }
+  if (res.status === 429 || (res.status === 403 && res.headers.get("x-ratelimit-remaining") === "0")) {
+    const r = +res.headers.get("x-ratelimit-reset");
+    const when = r ? new Date(r * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "a little later";
+    throw new ScanError("rate", `GitHub's request limit was reached. Try again after ${when}.`);
+  }
+  return res;
+}
+
+/* Lists a folder; follows pagination; returns null if the folder does not exist. */
+async function listDir(dir) {
+  let url = `${API}/contents/${dir}?ref=${encodeURIComponent(GITHUB_BRANCH)}&per_page=100`, out = [];
+  while (url) {
+    const res = await ghFetch(url);
+    if (res.status === 404) return null;
+    if (!res.ok) throw new ScanError("api", `GitHub returned an error (${res.status}). Check the settings at the top of index.html.`);
+    const data = await res.json();
+    if (!Array.isArray(data)) return null;
+    out.push(...data);
+    const m = (res.headers.get("link") || "").match(/<([^>]+)>;\s*rel="next"/);
+    url = m ? m[1] : null;
+  }
+  return out;
+}
+
+async function lookupDate(app) {
+  const res = await ghFetch(`${API}/commits?path=${encodeURIComponent(app.path)}&sha=${encodeURIComponent(GITHUB_BRANCH)}&per_page=1`);
+  if (!res.ok) return null;
+  const c = await res.json();
+  return c[0] && c[0].commit ? (c[0].commit.committer || c[0].commit.author || {}).date || null : null;
+}
+
+async function scan(force) {
+  if (state.scanning) return;
+  if (GITHUB_USERNAME.startsWith("YOUR_") || GITHUB_REPOSITORY.startsWith("YOUR_")) {
+    return showMessage("Set up your repository", "Open index.html and replace YOUR_GITHUB_USERNAME and YOUR_REPOSITORY_NAME at the top of the script with your own GitHub details.");
+  }
+  if (!force) {
+    try {
+      const c = JSON.parse(localStorage.getItem(CACHE_KEY) || "null");
+      if (c && Date.now() - c.t < CACHE_MINUTES * 60000) { state.apps = c.apps; return render(); }
+    } catch (e) { /* cache unavailable */ }
+  }
+  state.scanning = true; document.body.classList.add("spin"); showLoading();
+  try {
+    const files = await listDir("");
+    if (files === null) return showMessage("Repository not found", `Could not read ${GITHUB_USERNAME}/${GITHUB_REPOSITORY} (branch “${GITHUB_BRANCH}”). Make sure the repository is public and the settings at the top of index.html are correct.`, true);
+    const iconMap = new Map();
+    files.forEach(f => { if (f.type === "file" && /\.png$/i.test(f.name) && f.name.length > 4) iconMap.set(f.name.slice(0, -4).toLowerCase(), f); });
+    state.apps = files.filter(f => f.type === "file" && /\.apk$/i.test(f.name) && f.name.length > 4).map(f => {
+      const id = f.name.slice(0, -4), ic = iconMap.get(id.toLowerCase());
+      return { id, file: f.name, path: f.path, size: f.size, sha: f.sha, url: fileUrl(f), icon: ic ? fileUrl(ic) + "?v=" + ic.sha.slice(0, 7) : null, date: null };
+    });
+    render();
+    await loadDates();
+    try { localStorage.setItem(CACHE_KEY, JSON.stringify({ t: Date.now(), apps: state.apps })); } catch (e) { /* ignore */ }
+  } catch (e) {
+    showMessage(e.kind === "rate" ? "Request limit reached" : e.kind === "network" ? "Connection problem" : "Could not scan the repository", e.message || "Something went wrong.", true);
+  } finally { state.scanning = false; document.body.classList.remove("spin"); }
+}
+
+async function loadDates() {
+  const targets = state.apps.slice(0, MAX_DATE_LOOKUPS);
+  try {
+    const dates = await Promise.all(targets.map(lookupDate));
+    targets.forEach((a, i) => a.date = dates[i]);
+  } catch (e) { return; /* dates are optional (e.g. rate limit) */ }
+  render();
+}
+
+const DL = '<svg viewBox="0 0 24 24"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>';
+
+function showLoading() {
+  $("status").innerHTML = "";
+  $("featSec").hidden = $("latestSec").hidden = true;
+  $("list").innerHTML = '<div class="sk"></div>'.repeat(6);
+}
+function showMessage(title, text, retry) {
+  $("status").innerHTML = "";
+  $("featSec").hidden = $("latestSec").hidden = true;
+  $("count").textContent = "";
+  $("list").innerHTML = `<div class="state" style="grid-column:1/-1"><h3>${esc(title)}</h3><p>${esc(text)}</p>${retry ? '<button class="btn p" id="retryBtn">Try again</button>' : ""}</div>`;
+  const r = $("retryBtn"); if (r) r.onclick = () => scan(true);
+}
+
+function cardHtml(a, i) {
+  const sz = a.size ? " · " + fmtSize(a.size) : "";
+  return `<article class="card${state.animate ? " in" : ""}" style="--i:${Math.min(i, 10)}" data-id="${esc(a.file)}" tabindex="0" title="${esc(a.file)}" aria-label="${esc(prettyName(a.id))}">
+    <div class="top"><img class="icon" loading="lazy" alt="" src="${esc(a.icon || "default-icon.png")}" data-fallback="1">
+      <div class="meta"><div class="name">${esc(prettyName(a.id))}</div><div class="sz">APK${esc(sz)}</div></div></div>
+    <div class="acts"><button class="btn p" data-act="dl"${busy ? " disabled" : ""}>${DL}Download</button><button class="btn s" data-act="info">Details</button></div></article>`;
+}
+
+function render() {
+  const q = normalizeSearch(state.query), apps = state.apps;
+  state.animate = !state.shown && apps.length > 0;
+  $("status").innerHTML = "";
+  $("count").textContent = apps.length;
+  if (!apps.length) return showMessage("No apps yet", "Upload .apk files with matching .png icons to the repository root, then refresh.", true);
+  const byDate = apps.some(a => a.date);
+  const sorted = [...apps].sort((a, b) => byDate ? (b.date || "").localeCompare(a.date || "") : a.id.localeCompare(b.id));
+  const hits = sorted.filter(a => !q || normalizeSearch(prettyName(a.id)).includes(q) || normalizeSearch(a.id).includes(q));
+  const dated = sorted.filter(a => a.date), top = byDate && !q && apps.length > 1;
+  const feat = dated[0], latest = dated.slice(1, 5);
+  $("featSec").hidden = !(top && feat);
+  $("latestSec").hidden = !(top && latest.length);
+  $("feat").innerHTML = feat ? cardHtml(feat, 0).replace('class="card', 'class="card feat') : "";
+  $("latest").innerHTML = latest.map(cardHtml).join("");
+  $("list").innerHTML = hits.length ? (state.shown = true, hits.map(cardHtml).join(""))
+    : `<div class="state" style="grid-column:1/-1"><h3>No results</h3></div>`;
+}
+
+function findApp(file) { return state.apps.find(a => a.file === file); }
+
+let busy = false;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+function setBusy(v) { busy = v; document.querySelectorAll('[data-act="dl"]').forEach(b => b.disabled = v); }
+
+function closeDialog(d) {
+  if (!d.open || d.classList.contains("closing")) return;
+  d.classList.add("closing");
+  setTimeout(() => { d.close(); d.classList.remove("closing"); }, 190);
+}
+
+function renderSheet(a, kind, title, sub, btns) {
+  const mark = kind === "work" ? '<span class="dot"></span>'
+    : kind === "ok" ? '<span class="ok"><svg viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></svg></span>'
+    : '<span class="ok er"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></span>';
+  $("sheet").innerHTML = `<div class="sh"><img class="icon" alt="" src="${esc(a.icon || "default-icon.png")}" data-fallback="1">
+    <h3>${esc(prettyName(a.id))}</h3><div class="st" role="status">${mark}<span>${esc(title)}</span></div>
+    <div class="sub">${esc(sub)}</div>${btns || ""}</div>`;
+}
+
+/* Real steps only: check the file is reachable (HEAD request, no body), then let the browser download it natively. */
+async function startDownload(a) {
+  if (busy) return;
+  setBusy(true);
+  clearTimeout(startDownload.t);
+  const sh = $("sheet");
+  sh.classList.remove("closing");
+  renderSheet(a, "work", "Preparing...", a.file);
+  if (!sh.open) sh.showModal();
+  try {
+    if (navigator.onLine === false) throw new Error("You appear to be offline. Check your connection and try again.");
+    let res = null;
+    try { res = await fetch(a.url, { method: "HEAD", cache: "no-store" }); } catch (e) { res = null; }
+    if (res && !res.ok) throw new Error("This file is no longer available. Refresh the app list and try again.");
+    renderSheet(a, "work", "Downloading...", a.file);
+    await sleep(600);
+    const l = document.createElement("a");
+    l.href = a.url; l.download = a.file; l.rel = "noopener";
+    document.body.appendChild(l); l.click(); l.remove();
+    setBusy(false);
+    renderSheet(a, "ok", "Download Started", a.file, '<div class="df"><button class="btn p" data-act="sheetclose">Close</button></div>');
+    toast("Download Started");
+    startDownload.t = setTimeout(() => closeDialog(sh), 5000);
+  } catch (e) {
+    setBusy(false);
+    renderSheet(a, "err", "Download failed", e.message || "Something went wrong. Please try again.",
+      `<div class="df"><button class="btn s" data-act="sheetclose">Close</button><button class="btn p" data-act="retry" data-id="${esc(a.file)}">Try again</button></div>`);
+  }
+}
+
+function openDetails(a) {
+  $("dlg").classList.remove("closing");
+  $("dlg").innerHTML = `<div class="dh"><img class="icon" alt="" src="${esc(a.icon || "default-icon.png")}" data-fallback="1"><div><h3 id="dName">${esc(prettyName(a.id))}</h3><div class="file">${esc(a.file)}</div>${a.size ? `<div class="file">${esc(fmtSize(a.size))}</div>` : ""}</div></div>
+    <div class="df"><button class="btn s" data-act="close">Close</button><button class="btn p" data-act="dl" data-id="${esc(a.file)}"${busy ? " disabled" : ""}>${DL}Download</button></div>`;
+  $("dlg").showModal();
+}
+
+/* Icon fallback: matching PNG → default-icon.png → built-in icon (never an unrelated app icon) */
+document.addEventListener("error", e => {
+  const i = e.target;
+  if (i.tagName !== "IMG" || !i.dataset.fallback) return;
+  if (i.dataset.fallback === "1" && !i.src.includes("default-icon.png")) { i.dataset.fallback = "2"; i.src = "default-icon.png"; }
+  else if (i.dataset.fallback !== "3") { i.dataset.fallback = "3"; i.src = DEFAULT_ICON; }
+}, true);
+
+document.addEventListener("click", e => {
+  const t = e.target;
+  if (t.tagName === "DIALOG") return closeDialog(t);
+  const b = t.closest("[data-act]"), card = t.closest(".card");
+  const act = b && b.dataset.act;
+  if (act === "close") return closeDialog($("dlg"));
+  if (act === "sheetclose") { clearTimeout(startDownload.t); return closeDialog($("sheet")); }
+  const id = b && b.dataset.id ? b.dataset.id : card && card.dataset.id;
+  const a = id && findApp(id);
+  if (!a) return;
+  if (act === "dl" || act === "retry") { if ($("dlg").open) closeDialog($("dlg")); startDownload(a); }
+  else openDetails(a);
+});
+document.addEventListener("cancel", e => { if (e.target.tagName === "DIALOG") { e.preventDefault(); closeDialog(e.target); } }, true);
+document.addEventListener("keydown", e => {
+  const card = e.target.closest && e.target.closest(".card");
+  if (card && e.target === card && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); const a = findApp(card.dataset.id); if (a) openDetails(a); }
+});
+
+$("q").addEventListener("input", e => { state.query = e.target.value; if (state.apps.length) render(); });
+$("searchBtn").onclick = () => { $("q").scrollIntoView({ block: "center" }); $("q").focus(); };
+$("refreshBtn").onclick = () => scan(true);
+$("themeBtn").onclick = () => {
+  const r = document.documentElement, t = r.dataset.theme === "dark" ? "light" : "dark";
+  r.classList.add("tt"); setTimeout(() => r.classList.remove("tt"), 400);
+  r.dataset.theme = t;
+  try { localStorage.setItem("myapp:theme", t); } catch (e) { /* ignore */ }
+};
+
+(function init() {
+  let t = null;
+  try { t = localStorage.getItem("myapp:theme"); } catch (e) { /* ignore */ }
+  if (!t) t = "dark";
+  document.documentElement.dataset.theme = t;
+  scan(false);
+})();
+</script>
+</body>
+</html>
