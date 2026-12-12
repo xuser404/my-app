@@ -11,6 +11,16 @@
       "updated": "2026-12-12T22:26:27+06:00"
     },
     {
+      "name": "Flappy Bird",
+      "file": "Flappy Bird.apk",
+      "details": "",
+      "url": "Flappy%20Bird.apk",
+      "icon": "Flappy%20Bird.png?v=1c4af6d5",
+      "size": 5170899,
+      "sha256": "eb10774cc06f7fcb8f259966a8c9bda87e310ff200b2452b59a694f6ae3b90ce",
+      "updated": "2026-12-12T23:17:18+06:00"
+    },
+    {
       "name": "x note",
       "file": "x note.apk",
       "details": "",
