@@ -6,6 +6,7 @@
 <title>My App</title>
 <meta name="description" content="My App — Android app store.">
 <meta name="theme-color" content="#050a18">
+<script>try{var _t=localStorage.getItem("myapp:theme");if(_t)document.documentElement.dataset.theme=_t}catch(e){}window.__manifest=fetch("apps.json",{cache:"no-cache"}).catch(function(){return null})</script>
 <link rel="icon" href="favicon.png">
 <style>
 :root{--bg:#050a18;--text:#eaf0ff;--muted:#8d9bc2;--accent:#5b9bff;--accent2:#2a6bff;--glass:rgba(255,255,255,.06);--glass2:rgba(255,255,255,.02);--gb:rgba(255,255,255,.11);--hi:rgba(255,255,255,.16);--sheen:rgba(255,255,255,.13);--glow:rgba(70,130,255,.4);--panel:rgba(12,20,44,.8);--shadow:0 10px 30px -12px rgba(0,0,0,.65)}
@@ -68,7 +69,7 @@ h2{font-size:1.15rem;font-weight:650;letter-spacing:-.02em}
 .name{font-weight:650;font-size:1rem;line-height:1.25;letter-spacing:-.01em;overflow-wrap:anywhere}
 .sz{margin-top:3px;color:var(--muted);font-size:.78rem;font-weight:500}
 .file{color:var(--muted);font-size:.85rem;overflow-wrap:anywhere}
-.desc{margin:12px 22px 0;padding:12px 14px;max-height:40vh;overflow:auto;border-radius:14px;background:var(--glass);border:1px solid var(--gb);color:var(--text);font-size:.92rem;line-height:1.6;white-space:pre-line;overflow-wrap:anywhere}
+.desc{margin:10px 22px 0;max-height:40vh;overflow:auto;color:color-mix(in srgb,var(--text) 82%,transparent);font-size:.95rem;line-height:1.65;white-space:pre-line;overflow-wrap:anywhere}
 .acts{display:flex;flex-direction:column;gap:6px;width:124px;flex:none}
 .btn{min-height:38px;border-radius:12px;font-weight:650;font-size:.85rem;padding:0 12px;display:inline-flex;align-items:center;justify-content:center;gap:7px;transition:transform .12s,filter .2s,box-shadow .2s,border-color .2s,opacity .2s}
 .acts .btn{width:100%}
@@ -123,6 +124,14 @@ dialog.closing::backdrop{animation:fadeout .18s forwards}
 footer{padding:26px 0 30px;margin-top:24px;text-align:center;color:var(--muted);font-size:.85rem;border-top:1px solid var(--gb)}
 html.tt,html.tt *{transition:background-color .3s,color .3s,border-color .3s!important}
 @media(max-width:380px){.acts{width:104px}.card,.top{gap:10px}.icon{width:56px;height:56px}.dh .icon{width:68px;height:68px}}
+@property --r{syntax:"<length>";inherits:false;initial-value:0px}
+::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
+::view-transition-new(root){animation:vt-reveal .8s cubic-bezier(.22,.8,.2,1) both;-webkit-mask-image:radial-gradient(circle at var(--vx,100%) var(--vy,0),#000 var(--r),transparent calc(var(--r) + 120px));mask-image:radial-gradient(circle at var(--vx,100%) var(--vy,0),#000 var(--r),transparent calc(var(--r) + 120px))}
+@keyframes vt-reveal{from{--r:0px}to{--r:var(--vr,2000px)}}
+#themeBtn.go{animation:ping .8s ease-out}
+#themeBtn.go svg{animation:swap .6s cubic-bezier(.2,.8,.2,1)}
+@keyframes ping{0%{box-shadow:0 0 0 0 var(--glow)}100%{box-shadow:0 0 0 20px transparent}}
+@keyframes swap{from{transform:rotate(-120deg) scale(.4);opacity:0}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}html.tt,html.tt *{transition:none!important}.ok svg{stroke-dashoffset:0!important}.card::before{display:none}}
 </style>
 </head>
@@ -193,28 +202,45 @@ function toast(msg) {
   clearTimeout(toast.id); toast.id = setTimeout(() => t.classList.remove("on"), 3200);
 }
 
-/* Loads the static apps.json from this same site. No GitHub API calls. */
+/* apps.json loads from this same site (no GitHub API). The last copy is kept on the phone so repeat visits show instantly. */
+const MCACHE = "myapp:manifest:v1";
+const BAD_JSON = "apps.json is not valid. Run the “Generate apps.json” workflow again.";
+function parseManifest(text) {
+  let data;
+  try { data = JSON.parse(text); } catch (e) { throw new Error(BAD_JSON); }
+  const list = Array.isArray(data) ? data : data && data.apps;
+  if (!Array.isArray(list)) throw new Error(BAD_JSON);
+  return list.filter(x => x && typeof x.file === "string" && /\.apk$/i.test(x.file) && x.url).map(x => ({
+    id: x.name || x.file.replace(/\.apk$/i, ""), file: x.file, size: x.size, details: typeof x.details === "string" ? x.details : "",
+    url: x.url, icon: x.icon || null, date: x.updated || null
+  }));
+}
+async function fetchManifest(force) {
+  let res = null;
+  try { res = await ((!force && window.__manifest) || fetch("apps.json", { cache: force ? "reload" : "no-cache" })); } catch (e) { res = null; }
+  window.__manifest = null;
+  if (!res) throw new Error("Could not load the app list. Check your connection and try again.");
+  if (!res.ok) throw new Error(res.status === 404
+    ? "apps.json was not found. Run the “Generate apps.json” workflow in GitHub Actions, then try again."
+    : `The app list could not be loaded (error ${res.status}). Try again.`);
+  return res.text();
+}
 async function scan(force) {
   if (state.scanning) return;
-  state.scanning = true; document.body.classList.add("spin"); showLoading();
+  state.scanning = true; document.body.classList.add("spin");
+  let cached = null;
+  if (!force) { try { cached = localStorage.getItem(MCACHE); } catch (e) { /* ignore */ } }
+  if (cached) { try { state.apps = parseManifest(cached); render(); } catch (e) { cached = null; } }
+  if (!cached && !state.apps.length) showLoading();
   try {
-    let res;
-    try { res = await fetch(`${MANIFEST_URL}?v=${force ? Date.now() : Math.floor(Date.now() / 60000)}`, { cache: force ? "reload" : "default" }); }
-    catch (e) { throw new Error("Could not load the app list. Check your connection and try again."); }
-    if (!res.ok) throw new Error(res.status === 404
-      ? "apps.json was not found. Run the “Generate apps.json” workflow in GitHub Actions, then try again."
-      : `The app list could not be loaded (error ${res.status}). Try again.`);
-    let data;
-    try { data = await res.json(); } catch (e) { throw new Error("apps.json is not valid. Run the “Generate apps.json” workflow again."); }
-    const list = Array.isArray(data) ? data : data && data.apps;
-    if (!Array.isArray(list)) throw new Error("apps.json is not valid. Run the “Generate apps.json” workflow again.");
-    state.apps = list.filter(x => x && typeof x.file === "string" && /\.apk$/i.test(x.file) && x.url).map(x => ({
-      id: x.name || x.file.replace(/\.apk$/i, ""), file: x.file, size: x.size, details: typeof x.details === "string" ? x.details : "",
-      url: x.url, icon: x.icon || null, date: x.updated || null
-    }));
-    render();
+    const text = await fetchManifest(force);
+    if (text !== cached) {
+      state.apps = parseManifest(text); render();
+      try { localStorage.setItem(MCACHE, text); } catch (e) { /* ignore */ }
+    }
   } catch (e) {
-    showMessage("Couldn't load apps", e.message || "Something went wrong.", true);
+    if (state.apps.length) { if (force) toast("Couldn't refresh"); }
+    else showMessage("Couldn't load apps", e.message || "Something went wrong.", true);
   } finally { state.scanning = false; document.body.classList.remove("spin"); }
 }
 
@@ -234,7 +260,7 @@ function showMessage(title, text, retry) {
 function cardHtml(a, i) {
   const sz = a.size ? " · " + fmtSize(a.size) : "";
   return `<article class="card${state.animate ? " in" : ""}" style="--i:${Math.min(i, 10)}" data-id="${esc(a.file)}" tabindex="0" title="${esc(a.file)}" aria-label="${esc(prettyName(a.id))}">
-    <div class="top"><img class="icon" loading="lazy" alt="" src="${esc(a.icon || "default-icon.png")}" data-fallback="1">
+    <div class="top"><img class="icon" loading="${i < 6 ? "eager" : "lazy"}" decoding="async" alt="" src="${esc(a.icon || "default-icon.png")}" data-fallback="1">
       <div class="meta"><div class="name">${esc(prettyName(a.id))}</div><div class="sz">APK${esc(sz)}</div></div></div>
     <div class="acts"><button class="btn p" data-act="dl"${busy ? " disabled" : ""}>${DL}Download</button><button class="btn s" data-act="info">Details</button></div></article>`;
 }
@@ -306,7 +332,7 @@ async function startDownload(a) {
 function openDetails(a) {
   const d = (a.details || "").trim();
   $("dlg").classList.remove("closing");
-  $("dlg").innerHTML = `<div class="dh"><img class="icon" alt="" src="${esc(a.icon || "default-icon.png")}" data-fallback="1"><div><h3 id="dName">${esc(prettyName(a.id))}</h3>${a.size ? `<div class="file">${esc(fmtSize(a.size))}</div>` : ""}</div></div>${d ? `<div class="desc">${esc(d)}</div>` : ""}
+  $("dlg").innerHTML = `<div class="dh"><img class="icon" alt="" src="${esc(a.icon || "default-icon.png")}" data-fallback="1"><div><h3 id="dName">${esc(prettyName(a.id))}</h3><div class="file">${esc(a.file)}</div>${a.size ? `<div class="file">${esc(fmtSize(a.size))}</div>` : ""}</div></div>${d ? `<div class="desc">${esc(d)}</div>` : ""}
     <div class="df"><button class="btn s" data-act="close">Close</button><button class="btn p" data-act="dl" data-id="${esc(a.file)}"${busy ? " disabled" : ""}>${DL}Download</button></div>`;
   $("dlg").showModal();
 }
@@ -341,18 +367,35 @@ document.addEventListener("keydown", e => {
 $("q").addEventListener("input", e => { state.query = e.target.value; if (state.apps.length) render(); });
 $("searchBtn").onclick = () => { $("q").scrollIntoView({ block: "center" }); $("q").focus(); };
 $("refreshBtn").onclick = () => scan(true);
-$("themeBtn").onclick = () => {
-  const r = document.documentElement, t = r.dataset.theme === "dark" ? "light" : "dark";
-  r.classList.add("tt"); setTimeout(() => r.classList.remove("tt"), 400);
-  r.dataset.theme = t;
+const ICON_SUN = '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>';
+const ICON_MOON = '<path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z"/>';
+function applyTheme(t) {
+  document.documentElement.dataset.theme = t;
+  $("themeBtn").querySelector("svg").innerHTML = t === "dark" ? ICON_SUN : ICON_MOON;
   try { localStorage.setItem("myapp:theme", t); } catch (e) { /* ignore */ }
+}
+$("themeBtn").onclick = () => {
+  const r = document.documentElement, btn = $("themeBtn"), t = r.dataset.theme === "dark" ? "light" : "dark";
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (calm) return applyTheme(t);
+  btn.classList.remove("go"); void btn.offsetWidth; btn.classList.add("go");
+  setTimeout(() => btn.classList.remove("go"), 850);
+  if (!document.startViewTransition) {
+    r.classList.add("tt"); setTimeout(() => r.classList.remove("tt"), 400);
+    return applyTheme(t);
+  }
+  const b = btn.getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + b.height / 2;
+  const far = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+  r.style.setProperty("--vx", x + "px"); r.style.setProperty("--vy", y + "px"); r.style.setProperty("--vr", Math.ceil(far + 130) + "px");
+  const vt = document.startViewTransition(() => applyTheme(t));
+  vt.finished.finally(() => ["--vx", "--vy", "--vr"].forEach(k => r.style.removeProperty(k)));
 };
 
 (function init() {
   let t = null;
   try { t = localStorage.getItem("myapp:theme"); } catch (e) { /* ignore */ }
   if (!t) t = "dark";
-  document.documentElement.dataset.theme = t;
+  applyTheme(t);
   scan(false);
 })();
 </script>
