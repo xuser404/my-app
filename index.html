@@ -90,6 +90,8 @@ h2{font-size:1.15rem;font-weight:650;letter-spacing:-.02em}
 .bl{display:inline-flex;align-items:center;gap:7px}
 .flipping .card,.flipping .icon,.flipping .meta,.flipping .btn{transform-origin:0 0;transition:none;will-change:transform}
 .flipping .bl{will-change:transform}
+.flipping .card{overflow:visible}
+.flipping .card::before{display:none}
 .btn:active{transform:scale(.95)}
 .btn[disabled]{opacity:.5;pointer-events:none}
 .btn.p{color:#fff;background:linear-gradient(135deg,#6aa4ff,#2a6bff);box-shadow:0 6px 16px -6px var(--glow),inset 0 1px 0 rgba(255,255,255,.35)}
@@ -454,20 +456,24 @@ function setView(v, animate) {
   list.getAnimations({ subtree: true }).filter(x => x.id === "flip").forEach(x => x.cancel());
   apply();
 
-  const token = state.flip = (state.flip || 0) + 1, vh = innerHeight, N = 22, anims = [];
-  const ease = t => 1 - Math.pow(1 - t, 4), opt = { duration: 600, easing: "linear", id: "flip" };
+  const token = state.flip = (state.flip || 0) + 1, vh = innerHeight, N = 16, anims = [];
+  const ease = t => 1 - Math.pow(1 - t, 4), opt = { duration: 520, easing: "linear", id: "flip" };
   list.classList.add("flipping");
+  /* 1) measure everything first (reads), 2) then start all animations (writes): no layout thrashing */
+  const jobs = [];
   before.forEach(({ c, a, kids }) => {
     const b = R(c), seen = r => r.y + r.h > 0 && r.y < vh;
     if (!b.w || !b.h || !a.w || !a.h || (!seen(a) && !seen(b))) return;
     kids.forEach(k => k.b = R(k.el));
-    const cf = [], rf = [], kf = kids.map(() => []), bf = kids.map(() => []);
+    jobs.push({ c, a, b, kids });
+  });
+  jobs.forEach(job => {
+    const { a, b, kids } = job, cf = [], kf = kids.map(() => []), bf = kids.map(() => []);
     for (let i = 0; i <= N; i++) {
       const e = ease(i / N), L = (p, q) => p + (q - p) * e;
       const D = { x: L(a.x, b.x), y: L(a.y, b.y), w: L(a.w, b.w), h: L(a.h, b.h) };
       const sx = D.w / b.w, sy = D.h / b.h;
       cf.push({ transform: `translate(${D.x - b.x}px,${D.y - b.y}px) scale(${sx},${sy})` });
-      rf.push({ borderRadius: `${20 / sx}px / ${20 / sy}px` });
       kids.forEach((k, j) => {
         const A = k.a, B = k.b, text = k.el.classList.contains("meta");
         if (!B.w || !B.h) { kf[j].push({ transform: "none" }); bf[j].push({ transform: "none" }); return; }
@@ -477,7 +483,10 @@ function setView(v, animate) {
         bf[j].push({ transform: `scale(${B.w / dw},${B.h / dh})` });
       });
     }
-    anims.push(c.animate(cf, opt), c.animate(rf, opt));
+    job.cf = cf; job.kf = kf; job.bf = bf;
+  });
+  jobs.forEach(({ c, kids, cf, kf, bf }) => {
+    anims.push(c.animate(cf, opt));
     kids.forEach((k, j) => {
       anims.push(k.el.animate(kf[j], opt));
       const bl = k.el.classList.contains("btn") && k.el.querySelector(".bl");
