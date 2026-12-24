@@ -52,6 +52,7 @@ h2{font-size:1.15rem;font-weight:650;letter-spacing:-.02em}
 .cnt{color:var(--muted);font-size:.9rem;font-weight:600}
 .ib.sm{width:36px;height:36px;border-radius:10px;margin-left:auto;align-self:center}
 .ib.sm svg{width:17px;height:17px}
+#viewBtn.go{animation:none}
 #viewBtn.go svg{animation:swap .45s cubic-bezier(.2,.8,.2,1)}
 .grid.cols{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 @media(min-width:640px){.grid.cols{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}}
@@ -67,7 +68,7 @@ h2{font-size:1.15rem;font-weight:650;letter-spacing:-.02em}
 @media(min-width:760px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}}
 .card{position:relative;overflow:hidden;background:linear-gradient(150deg,var(--glass),var(--glass2));border:1px solid var(--gb);border-radius:20px;padding:14px;min-height:96px;box-shadow:inset 0 1px 0 var(--hi),var(--shadow);display:flex;flex-direction:row;align-items:center;text-align:left;gap:14px;cursor:pointer;transition:transform .2s ease,border-color .2s,box-shadow .25s;min-width:0}
 .card::before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 35%,var(--sheen) 50%,transparent 65%);transform:translateX(-130%)}
-.card.in{animation:rise .45s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--i,0)*45ms)}
+.card.in{animation:rise .45s cubic-bezier(.2,.7,.2,1) backwards;animation-delay:calc(var(--i,0)*45ms)}
 @keyframes rise{from{opacity:0;transform:translateY(14px) scale(.97)}}
 .card:active{transform:scale(.99)}
 @media(hover:hover){
@@ -88,10 +89,7 @@ h2{font-size:1.15rem;font-weight:650;letter-spacing:-.02em}
 .acts .btn{width:100%}
 .btn svg{width:15px;height:15px;stroke-width:2.4}
 .bl{display:inline-flex;align-items:center;gap:7px}
-.flipping .card,.flipping .icon,.flipping .meta,.flipping .btn{transform-origin:0 0;transition:none;will-change:transform}
-.flipping .bl{will-change:transform}
-.flipping .card{overflow:visible}
-.flipping .card::before{display:none}
+.flipping .card,.flipping .icon,.flipping .meta,.flipping .btn{transition:none}
 .btn:active{transform:scale(.95)}
 .btn[disabled]{opacity:.5;pointer-events:none}
 .btn.p{color:#fff;background:linear-gradient(135deg,#6aa4ff,#2a6bff);box-shadow:0 6px 16px -6px var(--glow),inset 0 1px 0 rgba(255,255,255,.35)}
@@ -435,8 +433,9 @@ $("themeBtn").onclick = () => {
 
 const ICON_GRID = '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>';
 const ICON_LIST = '<rect x="3" y="4" width="18" height="6" rx="2"/><rect x="3" y="14" width="18" height="6" rx="2"/>';
-/* Layout switch. Only transforms are animated (GPU, no layout work), so it stays smooth on phones:
-   every card scales/moves from its old box to its new one while icon, text and buttons are counter-scaled to keep their real shape. */
+/* Layout switch. One requestAnimationFrame loop moves the cards AND everything inside them in the same frame,
+   so the card boxes can never drift away from their icon/text/buttons. Only transforms change (no layout work).
+   A slow frame advances the motion by at most 34 ms, so it never freezes and then jumps. */
 function setView(v, animate) {
   const list = $("list"), btn = $("viewBtn");
   const apply = () => {
@@ -447,53 +446,64 @@ function setView(v, animate) {
   };
   state.view = v;
   const cards = [...list.querySelectorAll(".card:not(.skel)")].slice(0, 40);
-  if (!animate || !cards.length || !cards[0].animate || !list.getAnimations || matchMedia("(prefers-reduced-motion: reduce)").matches) return apply();
+  if (!animate || !cards.length || !window.requestAnimationFrame || matchMedia("(prefers-reduced-motion: reduce)").matches) return apply();
   btn.classList.remove("go"); void btn.offsetWidth; btn.classList.add("go");
   setTimeout(() => btn.classList.remove("go"), 500);
 
   const R = el => { const r = el.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; };
-  const before = cards.map(c => ({ c, a: R(c), kids: [...c.querySelectorAll(".icon, .meta, .btn")].map(el => ({ el, a: R(el) })) }));
-  list.getAnimations({ subtree: true }).filter(x => x.id === "flip").forEach(x => x.cancel());
+  const before = cards.map(c => ({ c, a: R(c), kids: [...c.querySelectorAll(".icon, .meta, .btn")].map(el =>
+    ({ el, a: R(el), text: el.classList.contains("meta"), bl: el.classList.contains("btn") ? el.querySelector(".bl") : null })) }));
+  if (state.flipStop) state.flipStop();   /* interrupted: positions were read mid-motion above, so it continues from where it is */
+  list.classList.add("flipping");
   apply();
 
-  const token = state.flip = (state.flip || 0) + 1, vh = innerHeight, N = 16, anims = [];
-  const ease = t => 1 - Math.pow(1 - t, 4), opt = { duration: 520, easing: "linear", id: "flip" };
-  list.classList.add("flipping");
-  /* 1) measure everything first (reads), 2) then start all animations (writes): no layout thrashing */
-  const jobs = [];
+  const vh = innerHeight, jobs = [];
   before.forEach(({ c, a, kids }) => {
-    const b = R(c), seen = r => r.y + r.h > 0 && r.y < vh;
-    if (!b.w || !b.h || !a.w || !a.h || (!seen(a) && !seen(b))) return;
+    const b = R(c);
+    if (!b.w || !b.h || !a.w || !a.h || ((a.y + a.h < 0 || a.y > vh) && (b.y + b.h < 0 || b.y > vh))) return;
     kids.forEach(k => k.b = R(k.el));
     jobs.push({ c, a, b, kids });
   });
-  jobs.forEach(job => {
-    const { a, b, kids } = job, cf = [], kf = kids.map(() => []), bf = kids.map(() => []);
-    for (let i = 0; i <= N; i++) {
-      const e = ease(i / N), L = (p, q) => p + (q - p) * e;
-      const D = { x: L(a.x, b.x), y: L(a.y, b.y), w: L(a.w, b.w), h: L(a.h, b.h) };
-      const sx = D.w / b.w, sy = D.h / b.h;
-      cf.push({ transform: `translate(${D.x - b.x}px,${D.y - b.y}px) scale(${sx},${sy})` });
-      kids.forEach((k, j) => {
-        const A = k.a, B = k.b, text = k.el.classList.contains("meta");
-        if (!B.w || !B.h) { kf[j].push({ transform: "none" }); bf[j].push({ transform: "none" }); return; }
-        const dw = text ? B.w : L(A.w, B.w), dh = text ? B.h : L(A.h, B.h);
-        const tx = (L(A.x, B.x) - D.x) / sx - (B.x - b.x), ty = (L(A.y, B.y) - D.y) / sy - (B.y - b.y);
-        kf[j].push({ transform: `translate(${tx}px,${ty}px) scale(${dw / (sx * B.w)},${dh / (sy * B.h)})` });
-        bf[j].push({ transform: `scale(${B.w / dw},${B.h / dh})` });
+  if (!jobs.length) return list.classList.remove("flipping");
+
+  const DUR = 520, ease = t => 1 - Math.pow(1 - t, 4);
+  const pose = p => {
+    const e = ease(p), L = (x, y) => x + (y - x) * e;
+    jobs.forEach(({ c, a, b, kids }) => {
+      const Dx = L(a.x, b.x), Dy = L(a.y, b.y), sx = L(a.w, b.w) / b.w, sy = L(a.h, b.h) / b.h;
+      c.style.transform = `translate(${Dx - b.x}px,${Dy - b.y}px) scale(${sx},${sy})`;
+      c.style.borderRadius = `${20 / sx}px / ${20 / sy}px`;
+      kids.forEach(k => {
+        const A = k.a, B = k.b;
+        if (!B.w || !B.h) return;
+        const dw = k.text ? B.w : L(A.w, B.w), dh = k.text ? B.h : L(A.h, B.h);
+        const tx = (L(A.x, B.x) - Dx) / sx - (B.x - b.x), ty = (L(A.y, B.y) - Dy) / sy - (B.y - b.y);
+        k.el.style.transform = `translate(${tx}px,${ty}px) scale(${dw / (sx * B.w)},${dh / (sy * B.h)})`;
+        if (k.bl) k.bl.style.transform = `scale(${B.w / dw},${B.h / dh})`;
       });
-    }
-    job.cf = cf; job.kf = kf; job.bf = bf;
-  });
-  jobs.forEach(({ c, kids, cf, kf, bf }) => {
-    anims.push(c.animate(cf, opt));
-    kids.forEach((k, j) => {
-      anims.push(k.el.animate(kf[j], opt));
-      const bl = k.el.classList.contains("btn") && k.el.querySelector(".bl");
-      if (bl) anims.push(bl.animate(bf[j], opt));
     });
-  });
-  Promise.allSettled(anims.map(x => x.finished)).then(() => { if (state.flip === token) list.classList.remove("flipping"); });
+  };
+  jobs.forEach(({ c, kids }) => { c.style.transformOrigin = "0 0"; kids.forEach(k => k.el.style.transformOrigin = "0 0"); });
+  pose(0);   /* first frame already equals the old picture, so nothing flashes */
+
+  let raf = 0, elapsed = 0, last = 0;
+  const stop = () => {
+    cancelAnimationFrame(raf); state.flipStop = null;
+    jobs.forEach(({ c, kids }) => {
+      c.style.transform = c.style.borderRadius = c.style.transformOrigin = "";
+      kids.forEach(k => { k.el.style.transform = k.el.style.transformOrigin = ""; if (k.bl) k.bl.style.transform = ""; });
+    });
+  };
+  state.flipStop = stop;
+  const step = now => {
+    if (!last) last = now;
+    elapsed += Math.min(now - last, 34); last = now;
+    const p = Math.min(elapsed / DUR, 1);
+    pose(p);
+    if (p < 1) raf = requestAnimationFrame(step);
+    else { stop(); list.classList.remove("flipping"); }
+  };
+  raf = requestAnimationFrame(step);
 }
 $("viewBtn").onclick = () => setView(state.view === "grid" ? "list" : "grid", true);
 document.addEventListener("load", e => { if (e.target.classList && e.target.classList.contains("ld")) e.target.classList.remove("ld"); }, true);
