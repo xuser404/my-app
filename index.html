@@ -149,7 +149,6 @@ html.tt,html.tt *{transition:background-color .3s,color .3s,border-color .3s!imp
 ::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
 html.vt-theme::view-transition-new(root){animation:vt-reveal .8s cubic-bezier(.22,.8,.2,1) both;-webkit-mask-image:radial-gradient(circle at var(--vx,100%) var(--vy,0),#000 var(--r),transparent calc(var(--r) + 120px));mask-image:radial-gradient(circle at var(--vx,100%) var(--vy,0),#000 var(--r),transparent calc(var(--r) + 120px))}
 @keyframes vt-reveal{from{--r:0px}to{--r:var(--vr,2000px)}}
-html.vt-layout::view-transition-group(*){animation-duration:.55s;animation-timing-function:cubic-bezier(.22,.8,.2,1)}
 #themeBtn.go{animation:ping .8s ease-out}
 #themeBtn.go svg{animation:swap .6s cubic-bezier(.2,.8,.2,1)}
 @keyframes ping{0%{box-shadow:0 0 0 0 var(--glow)}100%{box-shadow:0 0 0 20px transparent}}
@@ -431,8 +430,9 @@ $("themeBtn").onclick = () => {
 
 const ICON_GRID = '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>';
 const ICON_LIST = '<rect x="3" y="4" width="18" height="6" rx="2"/><rect x="3" y="14" width="18" height="6" rx="2"/>';
+/* Layout switch: every card (and its icon, text and buttons) really resizes and glides to its new place. No fading. */
 function setView(v, animate) {
-  const list = $("list"), btn = $("viewBtn"), r = document.documentElement;
+  const list = $("list"), btn = $("viewBtn");
   const apply = () => {
     list.classList.toggle("cols", v === "grid");
     btn.querySelector("svg").innerHTML = v === "grid" ? ICON_LIST : ICON_GRID;
@@ -440,15 +440,27 @@ function setView(v, animate) {
     try { localStorage.setItem("myapp:view", v); } catch (e) { /* ignore */ }
   };
   state.view = v;
-  const cards = [...list.querySelectorAll(".card:not(.skel)")].slice(0, 24);
-  if (!animate || !cards.length || matchMedia("(prefers-reduced-motion: reduce)").matches) return apply();
+  const cards = [...list.querySelectorAll(".card:not(.skel)")].slice(0, 40);
+  if (!animate || !cards.length || !cards[0].animate || matchMedia("(prefers-reduced-motion: reduce)").matches) return apply();
   btn.classList.remove("go"); void btn.offsetWidth; btn.classList.add("go");
   setTimeout(() => btn.classList.remove("go"), 500);
-  if (!document.startViewTransition) return apply();
-  cards.forEach((c, i) => c.style.viewTransitionName = "c" + i);
-  r.classList.add("vt-layout");
-  const vt = document.startViewTransition(apply);
-  vt.finished.finally(() => { cards.forEach(c => c.style.viewTransitionName = ""); r.classList.remove("vt-layout"); });
+  const snap = el => { const r = el.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; };
+  const kindOf = (el, c) => el === c ? "card" : el.classList.contains("acts") ? "move" : el.classList.contains("meta") ? "text" : "box";
+  const items = [];
+  cards.forEach(c => [c, ...c.querySelectorAll(".icon, .meta, .acts, .btn")].forEach(el =>
+    items.push({ el, a: snap(el), k: kindOf(el, c), p: el === c ? null : el.classList.contains("btn") ? el.closest(".acts") : c })));
+  apply();
+  const move = new Map();
+  items.forEach(it => { it.b = snap(it.el); move.set(it.el, { x: it.a.x - it.b.x, y: it.a.y - it.b.y }); });
+  items.forEach(({ el, a, b, k, p }) => {
+    /* a parent's movement already carries its children, so only the extra distance is added */
+    const d = move.get(el), pd = p && move.get(p) || { x: 0, y: 0 }, dx = d.x - pd.x, dy = d.y - pd.y;
+    if (Math.abs(dx) < .5 && Math.abs(dy) < .5 && Math.abs(a.w - b.w) < .5 && Math.abs(a.h - b.h) < .5) return;
+    const from = { transform: `translate(${dx}px,${dy}px)` }, to = { transform: "translate(0px,0px)" };
+    if (k !== "move") { from.width = a.w + "px"; to.width = b.w + "px"; }
+    if (k === "card" || k === "box") { from.height = a.h + "px"; to.height = b.h + "px"; }
+    el.animate([from, to], { duration: 560, easing: "cubic-bezier(.22,.8,.2,1)" });
+  });
 }
 $("viewBtn").onclick = () => setView(state.view === "grid" ? "list" : "grid", true);
 document.addEventListener("load", e => { if (e.target.classList && e.target.classList.contains("ld")) e.target.classList.remove("ld"); }, true);
