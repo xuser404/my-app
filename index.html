@@ -246,34 +246,46 @@ async function fetchManifest(force) {
     : `The app list could not be loaded (error ${res.status}). Try again.`);
   return res.text();
 }
+/* Waits until the icons are in the browser cache (never longer than 4 s each), so cards appear complete. */
+function preloadIcons(apps) {
+  const one = url => new Promise(res => {
+    const im = new Image();
+    im.onload = im.onerror = () => res();
+    im.src = url; setTimeout(res, 4000);
+  });
+  return Promise.all(apps.filter(a => a.icon).slice(0, 24).map(a => one(a.icon)));
+}
+
+/* While loading, only the card-shaped layer is shown. Everything (list + icons) loads first, then all apps appear together. */
 async function scan(force) {
   if (state.scanning) return;
   state.scanning = true; document.body.classList.add("spin");
-  let cached = null;
-  if (!force) { try { cached = localStorage.getItem(MCACHE); } catch (e) { /* ignore */ } }
-  if (cached) { try { state.apps = parseManifest(cached); render(); } catch (e) { cached = null; } }
-  let skTimer = null;
-  if (!cached && !state.apps.length) skTimer = setTimeout(showLoading, 150);
+  let cached = null, n = 4;
+  try { cached = localStorage.getItem(MCACHE); } catch (e) { /* ignore */ }
+  if (cached) { try { n = Math.max(1, Math.min(parseManifest(cached).length, 8)); } catch (e) { cached = null; } }
+  const fresh = !state.apps.length, t0 = performance.now();
+  if (fresh) showLoading(n);
   try {
-    const text = await fetchManifest(force);
-    clearTimeout(skTimer);
-    if (text !== cached) {
-      const l = $("list");
-      if (l.querySelector(".skel")) { l.classList.add("clearing"); await sleep(260); l.classList.remove("clearing"); }
-      state.apps = parseManifest(text); render();
-      try { localStorage.setItem(MCACHE, text); } catch (e) { /* ignore */ }
-    }
+    let text;
+    try { text = await fetchManifest(force); }
+    catch (e) { if (!cached) throw e; text = cached; if (force) toast("Couldn't refresh"); }
+    const apps = parseManifest(text);
+    await Promise.all([preloadIcons(apps), fresh ? sleep(Math.max(0, 450 - (performance.now() - t0))) : null]);
+    const l = $("list");
+    if (l.querySelector(".skel")) { l.classList.add("clearing"); await sleep(260); l.classList.remove("clearing"); }
+    state.apps = apps; render();
+    if (text !== cached) { try { localStorage.setItem(MCACHE, text); } catch (e) { /* ignore */ } }
   } catch (e) {
     if (state.apps.length) { if (force) toast("Couldn't refresh"); }
     else showMessage("Couldn't load apps", e.message || "Something went wrong.", true);
-  } finally { clearTimeout(skTimer); state.scanning = false; document.body.classList.remove("spin"); }
+  } finally { state.scanning = false; document.body.classList.remove("spin"); }
 }
 
 const DL = '<svg viewBox="0 0 24 24"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>';
 
-function showLoading() {
+function showLoading(n = 4) {
   $("status").innerHTML = "";
-  $("list").innerHTML = [0, 1, 2, 3].map(i => `<div class="card skel" style="--i:${i}"><div class="top"><div class="icon"></div><div class="meta"><i class="sk-l w1"></i><i class="sk-l w2"></i></div></div><div class="acts"><i class="sk-b"></i><i class="sk-b"></i></div></div>`).join("");
+  $("list").innerHTML = Array.from({ length: n }, (_, i) => i).map(i => `<div class="card skel" style="--i:${i}"><div class="top"><div class="icon"></div><div class="meta"><i class="sk-l w1"></i><i class="sk-l w2"></i></div></div><div class="acts"><i class="sk-b"></i><i class="sk-b"></i></div></div>`).join("");
 }
 function showMessage(title, text, retry) {
   $("status").innerHTML = "";
@@ -285,7 +297,7 @@ function showMessage(title, text, retry) {
 function cardHtml(a, i) {
   const sz = a.size ? " · " + fmtSize(a.size) : "";
   return `<article class="card${state.animate ? " in" : ""}" style="--i:${Math.min(i, 10)}" data-id="${esc(a.file)}" tabindex="0" title="${esc(a.file)}" aria-label="${esc(prettyName(a.id))}">
-    <div class="top"><img class="icon ld" loading="${i < 6 ? "eager" : "lazy"}" decoding="async" alt="" src="${esc(a.icon || "default-icon.png")}" data-fallback="1">
+    <div class="top"><img class="icon ld" loading="${i < 24 ? "eager" : "lazy"}" decoding="async" alt="" src="${esc(a.icon || "default-icon.png")}" data-fallback="1">
       <div class="meta"><div class="name">${esc(prettyName(a.id))}</div><div class="sz">APK${esc(sz)}</div></div></div>
     <div class="acts"><button class="btn p" data-act="dl"${busy ? " disabled" : ""}>${DL}Download</button><button class="btn s" data-act="info">Details</button></div></article>`;
 }
