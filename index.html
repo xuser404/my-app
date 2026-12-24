@@ -45,11 +45,24 @@ header::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px
 .search svg{width:19px;height:19px;flex:none;fill:none;stroke:var(--muted);stroke-width:2;stroke-linecap:round}
 .search input{flex:1;min-width:0;height:50px;border:0;background:none;color:var(--text);font:inherit;outline:0}
 .search input::placeholder{color:var(--muted)}
-main{flex:1}
+main{flex:1;padding-bottom:40px}
 section{padding:14px 0}
 .sec{display:flex;align-items:baseline;gap:8px;margin-bottom:12px}
 h2{font-size:1.15rem;font-weight:650;letter-spacing:-.02em}
 .cnt{color:var(--muted);font-size:.9rem;font-weight:600}
+.ib.sm{width:36px;height:36px;border-radius:10px;margin-left:auto;align-self:center}
+.ib.sm svg{width:17px;height:17px}
+#viewBtn.go svg{animation:swap .45s cubic-bezier(.2,.8,.2,1)}
+.grid.cols{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(min-width:640px){.grid.cols{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}}
+@media(min-width:960px){.grid.cols{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.cols .card{flex-direction:column;text-align:center;padding:12px;gap:10px;min-height:0}
+.cols .top{flex-direction:column;gap:9px;width:100%}
+.cols .icon{width:clamp(54px,17vw,68px);height:auto;aspect-ratio:1}
+.cols .name{font-size:.92rem}
+.cols .sz{font-size:.74rem}
+.cols .acts{width:100%}
+.cols .sk-l{margin-inline:auto}
 .grid{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
 @media(min-width:760px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}}
 .card{position:relative;overflow:hidden;background:linear-gradient(150deg,var(--glass),var(--glass2));border:1px solid var(--gb);border-radius:20px;padding:14px;min-height:96px;box-shadow:inset 0 1px 0 var(--hi),var(--shadow);display:flex;flex-direction:row;align-items:center;text-align:left;gap:14px;cursor:pointer;transition:transform .2s ease,border-color .2s,box-shadow .25s;min-width:0}
@@ -69,7 +82,7 @@ h2{font-size:1.15rem;font-weight:650;letter-spacing:-.02em}
 .name{font-weight:650;font-size:1rem;line-height:1.25;letter-spacing:-.01em;overflow-wrap:anywhere}
 .sz{margin-top:3px;color:var(--muted);font-size:.78rem;font-weight:500}
 .file{color:var(--muted);font-size:.85rem;overflow-wrap:anywhere}
-.desc{margin:10px 22px 0;max-height:40vh;overflow:auto;color:color-mix(in srgb,var(--text) 82%,transparent);font-size:.95rem;line-height:1.65;white-space:pre-line;overflow-wrap:anywhere}
+.desc{margin:12px 22px 0 calc(22px + var(--ic,84px) + 16px);max-height:40vh;overflow:auto;color:color-mix(in srgb,var(--text) 82%,transparent);font-size:.95rem;line-height:1.65;white-space:pre-line;overflow-wrap:anywhere}
 .acts{display:flex;flex-direction:column;gap:6px;width:124px;flex:none}
 .btn{min-height:38px;border-radius:12px;font-weight:650;font-size:.85rem;padding:0 12px;display:inline-flex;align-items:center;justify-content:center;gap:7px;transition:transform .12s,filter .2s,box-shadow .2s,border-color .2s,opacity .2s}
 .acts .btn{width:100%}
@@ -84,10 +97,19 @@ h2{font-size:1.15rem;font-weight:650;letter-spacing:-.02em}
 .state h3{margin-bottom:6px;font-weight:650}
 .state p{color:var(--muted);max-width:46ch;margin:0 auto 14px;font-size:.92rem}
 .state .btn{display:inline-flex;padding:0 22px}
-.sk{height:96px;border-radius:20px;border:1px solid var(--gb);background:linear-gradient(100deg,var(--glass2) 30%,var(--glass) 50%,var(--glass2) 70%);background-size:220% 100%;animation:sh 1.3s infinite}
+.icon.ld{background:linear-gradient(100deg,var(--glass) 30%,var(--sheen) 50%,var(--glass) 70%);background-size:220% 100%;animation:sh 1.3s infinite}
+.skel{pointer-events:none;cursor:default;animation:rise .4s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--i,0)*60ms)}
+.skel::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,var(--sheen) 50%,transparent 70%);transform:translateX(100%);animation:sweep 1.5s ease-in-out infinite}
+@keyframes sweep{to{transform:translateX(-100%)}}
+.sk-l{display:block;height:12px;border-radius:6px;background:var(--glass);margin:0 0 8px}
+.sk-l.w1{width:70%;height:15px}
+.sk-l.w2{width:40%;margin:0}
+.sk-b{display:block;height:38px;border-radius:12px;background:var(--glass);border:1px solid var(--gb)}
+.clearing .skel{animation:skout .26s ease-in forwards}
+@keyframes skout{to{opacity:0;transform:scale(.96)}}
 @keyframes sh{to{background-position:-220% 0}}
 .dot{width:18px;height:18px;border:3px solid var(--gb);border-top-color:var(--accent);border-radius:50%;animation:rot .8s linear infinite;flex:none}
-dialog{border:1px solid var(--gb);border-radius:26px;padding:0;width:min(420px,calc(100vw - 28px));background:var(--panel);backdrop-filter:blur(26px) saturate(150%);-webkit-backdrop-filter:blur(26px) saturate(150%);color:var(--text);box-shadow:0 30px 80px rgba(0,0,0,.5),inset 0 1px 0 var(--hi);margin:auto}
+dialog{--ic:84px;border:1px solid var(--gb);border-radius:26px;padding:0;width:min(420px,calc(100vw - 28px));background:var(--panel);backdrop-filter:blur(26px) saturate(150%);-webkit-backdrop-filter:blur(26px) saturate(150%);color:var(--text);box-shadow:0 30px 80px rgba(0,0,0,.5),inset 0 1px 0 var(--hi);margin:auto}
 dialog::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(160deg,rgba(255,255,255,.08),transparent 38%)}
 dialog::backdrop{background:rgba(3,7,18,.6)}
 dialog[open]{animation:pop .24s cubic-bezier(.2,.8,.2,1)}
@@ -99,7 +121,7 @@ dialog.closing::backdrop{animation:fadeout .18s forwards}
 @keyframes fade{from{opacity:0}}
 @keyframes fadeout{to{opacity:0}}
 .dh{padding:26px 22px 6px;display:flex;gap:16px;align-items:center}
-.dh .icon{width:84px;height:84px}
+.dh .icon{width:var(--ic,84px);height:var(--ic,84px)}
 .dh h3{font-size:1.35rem;font-weight:700;letter-spacing:-.025em;line-height:1.15;overflow-wrap:anywhere;margin-bottom:4px}
 .df{padding:18px 22px 22px;display:flex;gap:8px}
 .df .btn{flex:1}
@@ -121,13 +143,13 @@ dialog.closing::backdrop{animation:fadeout .18s forwards}
 .sh .df{padding:16px 0 0}
 #toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,24px) scale(.96);background:var(--panel);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid var(--gb);color:var(--text);padding:11px 20px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .25s,transform .35s cubic-bezier(.2,1.2,.4,1);z-index:50;max-width:calc(100vw - 28px);font-weight:600;font-size:.9rem;box-shadow:0 12px 36px rgba(0,0,0,.4)}
 #toast.on{opacity:1;transform:translate(-50%,0) scale(1)}
-footer{padding:26px 0 30px;margin-top:24px;text-align:center;color:var(--muted);font-size:.85rem;border-top:1px solid var(--gb)}
 html.tt,html.tt *{transition:background-color .3s,color .3s,border-color .3s!important}
-@media(max-width:380px){.acts{width:104px}.card,.top{gap:10px}.icon{width:56px;height:56px}.dh .icon{width:68px;height:68px}}
+@media(max-width:380px){.acts{width:104px}.card,.top{gap:10px}.icon{width:56px;height:56px}dialog{--ic:68px}}
 @property --r{syntax:"<length>";inherits:false;initial-value:0px}
 ::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
-::view-transition-new(root){animation:vt-reveal .8s cubic-bezier(.22,.8,.2,1) both;-webkit-mask-image:radial-gradient(circle at var(--vx,100%) var(--vy,0),#000 var(--r),transparent calc(var(--r) + 120px));mask-image:radial-gradient(circle at var(--vx,100%) var(--vy,0),#000 var(--r),transparent calc(var(--r) + 120px))}
+html.vt-theme::view-transition-new(root){animation:vt-reveal .8s cubic-bezier(.22,.8,.2,1) both;-webkit-mask-image:radial-gradient(circle at var(--vx,100%) var(--vy,0),#000 var(--r),transparent calc(var(--r) + 120px));mask-image:radial-gradient(circle at var(--vx,100%) var(--vy,0),#000 var(--r),transparent calc(var(--r) + 120px))}
 @keyframes vt-reveal{from{--r:0px}to{--r:var(--vr,2000px)}}
+html.vt-layout::view-transition-group(*){animation-duration:.55s;animation-timing-function:cubic-bezier(.22,.8,.2,1)}
 #themeBtn.go{animation:ping .8s ease-out}
 #themeBtn.go svg{animation:swap .6s cubic-bezier(.2,.8,.2,1)}
 @keyframes ping{0%{box-shadow:0 0 0 0 var(--glow)}100%{box-shadow:0 0 0 20px transparent}}
@@ -155,11 +177,10 @@ html.tt,html.tt *{transition:background-color .3s,color .3s,border-color .3s!imp
         <input id="q" type="search" placeholder="Search apps..." autocomplete="off" aria-label="Search apps"></label>
     </div>
     <div id="status" hidden></div>
-    <section id="all"><div class="sec"><h2>All Apps</h2><span class="cnt" id="count"></span></div><div class="grid" id="list"></div></section>
+    <section id="all"><div class="sec"><h2>All Apps</h2><span class="cnt" id="count"></span><button class="ib sm" id="viewBtn" aria-label="Change layout"><svg viewBox="0 0 24 24"></svg></button></div><div class="grid" id="list"></div></section>
   </div>
 </main>
 
-<footer>My App © 2026</footer>
 
 <dialog id="dlg" aria-labelledby="dName"></dialog>
 <dialog id="sheet" aria-label="Download"></dialog>
@@ -231,24 +252,28 @@ async function scan(force) {
   let cached = null;
   if (!force) { try { cached = localStorage.getItem(MCACHE); } catch (e) { /* ignore */ } }
   if (cached) { try { state.apps = parseManifest(cached); render(); } catch (e) { cached = null; } }
-  if (!cached && !state.apps.length) showLoading();
+  let skTimer = null;
+  if (!cached && !state.apps.length) skTimer = setTimeout(showLoading, 150);
   try {
     const text = await fetchManifest(force);
+    clearTimeout(skTimer);
     if (text !== cached) {
+      const l = $("list");
+      if (l.querySelector(".skel")) { l.classList.add("clearing"); await sleep(260); l.classList.remove("clearing"); }
       state.apps = parseManifest(text); render();
       try { localStorage.setItem(MCACHE, text); } catch (e) { /* ignore */ }
     }
   } catch (e) {
     if (state.apps.length) { if (force) toast("Couldn't refresh"); }
     else showMessage("Couldn't load apps", e.message || "Something went wrong.", true);
-  } finally { state.scanning = false; document.body.classList.remove("spin"); }
+  } finally { clearTimeout(skTimer); state.scanning = false; document.body.classList.remove("spin"); }
 }
 
 const DL = '<svg viewBox="0 0 24 24"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>';
 
 function showLoading() {
   $("status").innerHTML = "";
-  $("list").innerHTML = '<div class="sk"></div>'.repeat(4);
+  $("list").innerHTML = [0, 1, 2, 3].map(i => `<div class="card skel" style="--i:${i}"><div class="top"><div class="icon"></div><div class="meta"><i class="sk-l w1"></i><i class="sk-l w2"></i></div></div><div class="acts"><i class="sk-b"></i><i class="sk-b"></i></div></div>`).join("");
 }
 function showMessage(title, text, retry) {
   $("status").innerHTML = "";
@@ -260,7 +285,7 @@ function showMessage(title, text, retry) {
 function cardHtml(a, i) {
   const sz = a.size ? " · " + fmtSize(a.size) : "";
   return `<article class="card${state.animate ? " in" : ""}" style="--i:${Math.min(i, 10)}" data-id="${esc(a.file)}" tabindex="0" title="${esc(a.file)}" aria-label="${esc(prettyName(a.id))}">
-    <div class="top"><img class="icon" loading="${i < 6 ? "eager" : "lazy"}" decoding="async" alt="" src="${esc(a.icon || "default-icon.png")}" data-fallback="1">
+    <div class="top"><img class="icon ld" loading="${i < 6 ? "eager" : "lazy"}" decoding="async" alt="" src="${esc(a.icon || "default-icon.png")}" data-fallback="1">
       <div class="meta"><div class="name">${esc(prettyName(a.id))}</div><div class="sz">APK${esc(sz)}</div></div></div>
     <div class="acts"><button class="btn p" data-act="dl"${busy ? " disabled" : ""}>${DL}Download</button><button class="btn s" data-act="info">Details</button></div></article>`;
 }
@@ -387,15 +412,43 @@ $("themeBtn").onclick = () => {
   const b = btn.getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + b.height / 2;
   const far = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
   r.style.setProperty("--vx", x + "px"); r.style.setProperty("--vy", y + "px"); r.style.setProperty("--vr", Math.ceil(far + 130) + "px");
+  r.classList.add("vt-theme");
   const vt = document.startViewTransition(() => applyTheme(t));
-  vt.finished.finally(() => ["--vx", "--vy", "--vr"].forEach(k => r.style.removeProperty(k)));
+  vt.finished.finally(() => { r.classList.remove("vt-theme"); ["--vx", "--vy", "--vr"].forEach(k => r.style.removeProperty(k)); });
 };
+
+const ICON_GRID = '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>';
+const ICON_LIST = '<rect x="3" y="4" width="18" height="6" rx="2"/><rect x="3" y="14" width="18" height="6" rx="2"/>';
+function setView(v, animate) {
+  const list = $("list"), btn = $("viewBtn"), r = document.documentElement;
+  const apply = () => {
+    list.classList.toggle("cols", v === "grid");
+    btn.querySelector("svg").innerHTML = v === "grid" ? ICON_LIST : ICON_GRID;
+    btn.setAttribute("aria-label", v === "grid" ? "Switch to list layout" : "Switch to grid layout");
+    try { localStorage.setItem("myapp:view", v); } catch (e) { /* ignore */ }
+  };
+  state.view = v;
+  const cards = [...list.querySelectorAll(".card:not(.skel)")].slice(0, 24);
+  if (!animate || !cards.length || matchMedia("(prefers-reduced-motion: reduce)").matches) return apply();
+  btn.classList.remove("go"); void btn.offsetWidth; btn.classList.add("go");
+  setTimeout(() => btn.classList.remove("go"), 500);
+  if (!document.startViewTransition) return apply();
+  cards.forEach((c, i) => c.style.viewTransitionName = "c" + i);
+  r.classList.add("vt-layout");
+  const vt = document.startViewTransition(apply);
+  vt.finished.finally(() => { cards.forEach(c => c.style.viewTransitionName = ""); r.classList.remove("vt-layout"); });
+}
+$("viewBtn").onclick = () => setView(state.view === "grid" ? "list" : "grid", true);
+document.addEventListener("load", e => { if (e.target.classList && e.target.classList.contains("ld")) e.target.classList.remove("ld"); }, true);
 
 (function init() {
   let t = null;
   try { t = localStorage.getItem("myapp:theme"); } catch (e) { /* ignore */ }
   if (!t) t = "dark";
   applyTheme(t);
+  let v = "list";
+  try { v = localStorage.getItem("myapp:view") === "grid" ? "grid" : "list"; } catch (e) { /* ignore */ }
+  setView(v, false);
   scan(false);
 })();
 </script>
