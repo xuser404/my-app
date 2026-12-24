@@ -87,6 +87,9 @@ h2{font-size:1.15rem;font-weight:650;letter-spacing:-.02em}
 .btn{min-height:38px;border-radius:12px;font-weight:650;font-size:.85rem;padding:0 12px;display:inline-flex;align-items:center;justify-content:center;gap:7px;transition:transform .12s,filter .2s,box-shadow .2s,border-color .2s,opacity .2s}
 .acts .btn{width:100%}
 .btn svg{width:15px;height:15px;stroke-width:2.4}
+.bl{display:inline-flex;align-items:center;gap:7px}
+.flipping .card,.flipping .icon,.flipping .meta,.flipping .btn{transform-origin:0 0;transition:none;will-change:transform}
+.flipping .bl{will-change:transform}
 .btn:active{transform:scale(.95)}
 .btn[disabled]{opacity:.5;pointer-events:none}
 .btn.p{color:#fff;background:linear-gradient(135deg,#6aa4ff,#2a6bff);box-shadow:0 6px 16px -6px var(--glow),inset 0 1px 0 rgba(255,255,255,.35)}
@@ -298,7 +301,7 @@ function cardHtml(a, i) {
   return `<article class="card${state.animate ? " in" : ""}" style="--i:${Math.min(i, 10)}" data-id="${esc(a.file)}" tabindex="0" title="${esc(a.file)}" aria-label="${esc(prettyName(a.id))}">
     <div class="top"><img class="icon ld" loading="${i < 24 ? "eager" : "lazy"}" decoding="async" alt="" src="${esc(a.icon || "default-icon.png")}" data-fallback="1">
       <div class="meta"><div class="name">${esc(prettyName(a.id))}</div><div class="sz">APK${esc(sz)}</div></div></div>
-    <div class="acts"><button class="btn p" data-act="dl"${busy ? " disabled" : ""}>${DL}Download</button><button class="btn s" data-act="info">Details</button></div></article>`;
+    <div class="acts"><button class="btn p" data-act="dl"${busy ? " disabled" : ""}><span class="bl">${DL}Download</span></button><button class="btn s" data-act="info"><span class="bl">Details</span></button></div></article>`;
 }
 
 function render() {
@@ -430,7 +433,8 @@ $("themeBtn").onclick = () => {
 
 const ICON_GRID = '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>';
 const ICON_LIST = '<rect x="3" y="4" width="18" height="6" rx="2"/><rect x="3" y="14" width="18" height="6" rx="2"/>';
-/* Layout switch: every card (and its icon, text and buttons) really resizes and glides to its new place. No fading. */
+/* Layout switch. Only transforms are animated (GPU, no layout work), so it stays smooth on phones:
+   every card scales/moves from its old box to its new one while icon, text and buttons are counter-scaled to keep their real shape. */
 function setView(v, animate) {
   const list = $("list"), btn = $("viewBtn");
   const apply = () => {
@@ -441,26 +445,46 @@ function setView(v, animate) {
   };
   state.view = v;
   const cards = [...list.querySelectorAll(".card:not(.skel)")].slice(0, 40);
-  if (!animate || !cards.length || !cards[0].animate || matchMedia("(prefers-reduced-motion: reduce)").matches) return apply();
+  if (!animate || !cards.length || !cards[0].animate || !list.getAnimations || matchMedia("(prefers-reduced-motion: reduce)").matches) return apply();
   btn.classList.remove("go"); void btn.offsetWidth; btn.classList.add("go");
   setTimeout(() => btn.classList.remove("go"), 500);
-  const snap = el => { const r = el.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; };
-  const kindOf = (el, c) => el === c ? "card" : el.classList.contains("acts") ? "move" : el.classList.contains("meta") ? "text" : "box";
-  const items = [];
-  cards.forEach(c => [c, ...c.querySelectorAll(".icon, .meta, .acts, .btn")].forEach(el =>
-    items.push({ el, a: snap(el), k: kindOf(el, c), p: el === c ? null : el.classList.contains("btn") ? el.closest(".acts") : c })));
+
+  const R = el => { const r = el.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; };
+  const before = cards.map(c => ({ c, a: R(c), kids: [...c.querySelectorAll(".icon, .meta, .btn")].map(el => ({ el, a: R(el) })) }));
+  list.getAnimations({ subtree: true }).filter(x => x.id === "flip").forEach(x => x.cancel());
   apply();
-  const move = new Map();
-  items.forEach(it => { it.b = snap(it.el); move.set(it.el, { x: it.a.x - it.b.x, y: it.a.y - it.b.y }); });
-  items.forEach(({ el, a, b, k, p }) => {
-    /* a parent's movement already carries its children, so only the extra distance is added */
-    const d = move.get(el), pd = p && move.get(p) || { x: 0, y: 0 }, dx = d.x - pd.x, dy = d.y - pd.y;
-    if (Math.abs(dx) < .5 && Math.abs(dy) < .5 && Math.abs(a.w - b.w) < .5 && Math.abs(a.h - b.h) < .5) return;
-    const from = { transform: `translate(${dx}px,${dy}px)` }, to = { transform: "translate(0px,0px)" };
-    if (k !== "move") { from.width = a.w + "px"; to.width = b.w + "px"; }
-    if (k === "card" || k === "box") { from.height = a.h + "px"; to.height = b.h + "px"; }
-    el.animate([from, to], { duration: 560, easing: "cubic-bezier(.22,.8,.2,1)" });
+
+  const token = state.flip = (state.flip || 0) + 1, vh = innerHeight, N = 22, anims = [];
+  const ease = t => 1 - Math.pow(1 - t, 4), opt = { duration: 600, easing: "linear", id: "flip" };
+  list.classList.add("flipping");
+  before.forEach(({ c, a, kids }) => {
+    const b = R(c), seen = r => r.y + r.h > 0 && r.y < vh;
+    if (!b.w || !b.h || !a.w || !a.h || (!seen(a) && !seen(b))) return;
+    kids.forEach(k => k.b = R(k.el));
+    const cf = [], rf = [], kf = kids.map(() => []), bf = kids.map(() => []);
+    for (let i = 0; i <= N; i++) {
+      const e = ease(i / N), L = (p, q) => p + (q - p) * e;
+      const D = { x: L(a.x, b.x), y: L(a.y, b.y), w: L(a.w, b.w), h: L(a.h, b.h) };
+      const sx = D.w / b.w, sy = D.h / b.h;
+      cf.push({ transform: `translate(${D.x - b.x}px,${D.y - b.y}px) scale(${sx},${sy})` });
+      rf.push({ borderRadius: `${20 / sx}px / ${20 / sy}px` });
+      kids.forEach((k, j) => {
+        const A = k.a, B = k.b, text = k.el.classList.contains("meta");
+        if (!B.w || !B.h) { kf[j].push({ transform: "none" }); bf[j].push({ transform: "none" }); return; }
+        const dw = text ? B.w : L(A.w, B.w), dh = text ? B.h : L(A.h, B.h);
+        const tx = (L(A.x, B.x) - D.x) / sx - (B.x - b.x), ty = (L(A.y, B.y) - D.y) / sy - (B.y - b.y);
+        kf[j].push({ transform: `translate(${tx}px,${ty}px) scale(${dw / (sx * B.w)},${dh / (sy * B.h)})` });
+        bf[j].push({ transform: `scale(${B.w / dw},${B.h / dh})` });
+      });
+    }
+    anims.push(c.animate(cf, opt), c.animate(rf, opt));
+    kids.forEach((k, j) => {
+      anims.push(k.el.animate(kf[j], opt));
+      const bl = k.el.classList.contains("btn") && k.el.querySelector(".bl");
+      if (bl) anims.push(bl.animate(bf[j], opt));
+    });
   });
+  Promise.allSettled(anims.map(x => x.finished)).then(() => { if (state.flip === token) list.classList.remove("flipping"); });
 }
 $("viewBtn").onclick = () => setView(state.view === "grid" ? "list" : "grid", true);
 document.addEventListener("load", e => { if (e.target.classList && e.target.classList.contains("ld")) e.target.classList.remove("ld"); }, true);
