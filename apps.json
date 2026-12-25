@@ -31,6 +31,16 @@
       "updated": "2026-12-12T23:17:18+06:00"
     },
     {
+      "name": "my_store",
+      "file": "my_store.apk",
+      "details": "",
+      "url": "my_store.apk",
+      "icon": null,
+      "size": 9912192,
+      "sha256": "970aa82156df0aa777e8f4efea166d2faea59c354d57f293d6faa6b0aa984c93",
+      "updated": "2026-12-25T21:45:52+06:00"
+    },
+    {
       "name": "x note",
       "file": "x note.apk",
       "details": "",
