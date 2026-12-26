@@ -373,7 +373,6 @@ async function startDownload(a) {
     l.href = a.url; l.download = a.file; l.rel = "noopener";
     document.body.appendChild(l); l.click(); l.remove();
     setBusy(false);
-    prefetchShare(a);
     renderSheet(a, "ok", "Download Started", a.file,
       `<div class="df"><button class="btn p" data-act="share" data-id="${esc(a.file)}"><span class="bl">${SHARE_ICON}Share</span></button></div>`);
     toast("Download Started");
@@ -385,27 +384,15 @@ async function startDownload(a) {
   }
 }
 
-/* Share: opens the phone's own share sheet, where any app, "Save to Files", Bluetooth etc. can be chosen.
-   The APK itself is shared when the browser allows it, otherwise the download link is shared. */
+/* Share: ONE share call, made straight inside the tap, so the phone's share sheet opens at once.
+   (Chrome does not allow sharing .apk files, and a failed attempt would use up the tap, so the download link is shared.) */
 const SHARE_ICON = '<svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5l6.8-4M8.6 13.5l6.8 4"/></svg>';
-const shareCache = new Map();
-function prefetchShare(a) {
-  if (!navigator.canShare || (a.size && a.size > 60 * 1024 * 1024) || shareCache.has(a.file)) return;
-  shareCache.clear();
-  shareCache.set(a.file, fetch(a.url).then(r => r.ok ? r.blob() : null)
-    .then(b => b && new File([b], a.file, { type: "application/vnd.android.package-archive" })).catch(() => null));
-}
-async function shareApp(a) {
+function shareApp(a) {
   clearTimeout(startDownload.t);
   const url = new URL(a.url, location.href).href, title = prettyName(a.id);
-  if (navigator.share) {
-    try {
-      const f = await Promise.race([shareCache.get(a.file) || null, sleep(1500).then(() => null)]);
-      if (f && navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title }); return; }
-    } catch (e) { if (e && e.name === "AbortError") return; }
-    try { await navigator.share({ title, text: title, url }); return; } catch (e) { if (e && e.name === "AbortError") return; }
-  }
-  try { await navigator.clipboard.writeText(url); toast("Link copied"); } catch (e) { toast("Couldn't share"); }
+  const copy = () => { try { navigator.clipboard.writeText(url).then(() => toast("Link copied"), () => toast("Couldn't share")); } catch (e) { toast("Couldn't share"); } };
+  if (!navigator.share) return copy();
+  navigator.share({ title, text: title, url }).catch(e => { if (!e || e.name !== "AbortError") copy(); });
 }
 
 function openDetails(a) {
