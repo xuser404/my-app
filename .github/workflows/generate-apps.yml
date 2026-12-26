@@ -3,12 +3,12 @@ name: Generate apps.json
 on:
   push:
     branches: [main]
-    # Only runs when a root-level APK/PNG changes (added, modified or deleted),
-    # or when this workflow file changes. apps.json is NOT listed, so the commit
-    # this workflow makes can never trigger it again (no loops).
+    # Runs when ANY root-level file is added, changed or deleted (a deleted APK/PNG
+    # counts), or when this workflow file changes. apps.json is excluded, so the
+    # commit this workflow makes can never trigger it again (no loops).
     paths:
-      - "*.[aA][pP][kK]"
-      - "*.[pP][nN][gG]"
+      - "*"
+      - "!apps.json"
       - ".github/workflows/generate-apps.yml"
   workflow_dispatch:
 
@@ -82,6 +82,8 @@ jobs:
                   "updated": last_commit_date(f),
               })
 
+          for gone in sorted(set(existing) - {a["file"] for a in apps}):
+              print("removed from apps.json (file no longer exists):", gone)
           apps.sort(key=lambda a: a["name"].lower())
           # No timestamp on purpose: output only changes when the files change.
           with open("apps.json", "w", encoding="utf-8") as out:
