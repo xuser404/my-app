@@ -277,7 +277,8 @@ async function scan(force) {
   state.scanning = true; document.body.classList.add("spin");
   let cached = null, n = 4;
   try { cached = localStorage.getItem(MCACHE); } catch (e) { /* ignore */ }
-  if (cached) { try { n = Math.max(1, Math.min(parseManifest(cached).length, 8)); } catch (e) { cached = null; } }
+  /* the loading placeholders match the number of apps that will really be listed (my_store.apk is the store itself, never a card) */
+  if (cached) { try { n = Math.max(1, Math.min(parseManifest(cached).filter(a => a.file.toLowerCase() !== "my_store.apk").length, 8)); } catch (e) { cached = null; } }
   const fresh = !state.apps.length, t0 = performance.now();
   if (fresh) showLoading(n);
   try {
