@@ -146,6 +146,8 @@ dialog.closing::backdrop{animation:fadeout .18s forwards}
 @keyframes slideout{to{transform:translateY(100%)}}
 @media(min-width:640px){#sheet{margin:auto;border-radius:26px}}
 .sh{padding:28px 22px 24px;text-align:center}
+#sheet{touch-action:none}
+.sh::before{content:"";display:block;width:38px;height:4px;border-radius:4px;background:color-mix(in srgb,var(--text) 28%,transparent);margin:-16px auto 16px}
 .sh .icon{width:88px;height:88px;margin:0 auto 14px}
 .sh h3{font-size:1.2rem;font-weight:700;letter-spacing:-.02em;overflow-wrap:anywhere}
 .st{display:flex;align-items:center;justify-content:center;gap:10px;margin:14px 0 4px;font-weight:650;min-height:28px}
@@ -371,14 +373,34 @@ async function startDownload(a) {
     l.href = a.url; l.download = a.file; l.rel = "noopener";
     document.body.appendChild(l); l.click(); l.remove();
     setBusy(false);
-    renderSheet(a, "ok", "Download Started", a.file, '<div class="df"><button class="btn p" data-act="sheetclose">Close</button></div>');
+    renderSheet(a, "ok", "Download Started", a.file, ANDROID
+      ? '<div class="df"><button class="btn p" data-act="opendl">Open</button></div>'
+      : '<div class="df"><button class="btn p" data-act="sheetclose">Close</button></div>');
     toast("Download Started");
-    startDownload.t = setTimeout(() => closeDialog(sh), 5000);
+    startDownload.t = setTimeout(() => closeDialog(sh), ANDROID ? 12000 : 5000);
   } catch (e) {
     setBusy(false);
     renderSheet(a, "err", "Download failed", e.message || "Something went wrong. Please try again.",
       `<div class="df"><button class="btn s" data-act="sheetclose">Close</button><button class="btn p" data-act="retry" data-id="${esc(a.file)}">Try again</button></div>`);
   }
+}
+
+const ANDROID = /Android/i.test(navigator.userAgent);
+/* A web page is not allowed to open the downloaded file or the installer. Best effort: ask Android to open the Downloads app.
+   If the browser/phone refuses (the page stays in front), show where to tap instead. */
+function openDownloads() {
+  clearTimeout(startDownload.t);
+  let left = false;
+  const onHide = () => { if (document.hidden) left = true; };
+  document.addEventListener("visibilitychange", onHide);
+  const l = document.createElement("a");
+  l.href = "intent:#Intent;action=android.intent.action.VIEW_DOWNLOADS;end";
+  document.body.appendChild(l); l.click(); l.remove();
+  setTimeout(() => {
+    document.removeEventListener("visibilitychange", onHide);
+    const sub = $("sheet").querySelector(".sub");
+    if (!left && sub) sub.textContent = "Tap the download notification, or open your Downloads app, to install.";
+  }, 1300);
 }
 
 function openDetails(a) {
@@ -404,6 +426,7 @@ document.addEventListener("click", e => {
   const act = b && b.dataset.act;
   if (act === "close") return closeDialog($("dlg"));
   if (act === "sheetclose") { clearTimeout(startDownload.t); return closeDialog($("sheet")); }
+  if (act === "opendl") return openDownloads();
   const id = b && b.dataset.id ? b.dataset.id : card && card.dataset.id;
   const a = id && findApp(id);
   if (!a) return;
@@ -532,6 +555,35 @@ function setView(v, animate) {
 }
 $("viewBtn").onclick = () => setView(state.view === "grid" ? "list" : "grid", true);
 document.addEventListener("load", e => { if (e.target.classList && e.target.classList.contains("ld")) e.target.classList.remove("ld"); }, true);
+
+/* Swipe the popup down to close it. Buttons keep working: dragging only starts after a 6 px downward move. */
+(function sheetSwipe() {
+  const sh = $("sheet"); let y0 = 0, t0 = 0, dy = 0, id = null, drag = false;
+  sh.addEventListener("pointerdown", e => { if (sh.classList.contains("closing")) return; id = e.pointerId; y0 = e.clientY; t0 = e.timeStamp; dy = 0; drag = false; });
+  sh.addEventListener("pointermove", e => {
+    if (e.pointerId !== id) return;
+    dy = e.clientY - y0;
+    if (!drag && dy > 6) { drag = true; try { sh.setPointerCapture(id); } catch (x) { /* ignore */ } sh.style.transition = "none"; }
+    if (drag) sh.style.transform = `translateY(${Math.max(0, dy)}px)`;
+  });
+  const end = e => {
+    if (e.pointerId !== id) return;
+    id = null;
+    if (!drag) return;
+    drag = false;
+    sh.style.transition = "transform .22s cubic-bezier(.2,.8,.2,1)";
+    if (dy > 90 || dy / Math.max(e.timeStamp - t0, 1) > 0.6) {
+      clearTimeout(startDownload.t);
+      sh.style.transform = "translateY(110%)";
+      setTimeout(() => { sh.close(); sh.style.transition = sh.style.transform = ""; }, 210);
+    } else {
+      sh.style.transform = "";
+      setTimeout(() => { sh.style.transition = ""; }, 240);
+    }
+  };
+  sh.addEventListener("pointerup", end);
+  sh.addEventListener("pointercancel", end);
+})();
 
 (function init() {
   let t = null;
