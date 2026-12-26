@@ -1,6 +1,16 @@
 {
   "apps": [
     {
+      "name": "A Z convert",
+      "file": "A Z convert.apk",
+      "details": "",
+      "url": "A%20Z%20convert.apk",
+      "icon": "A%20Z%20convert.png?v=9bf84f87",
+      "size": 9892206,
+      "sha256": "1138937de019b26567ec2f24a9ff1519991bdd079e6a778eeae582c16c4e68ab",
+      "updated": "2026-12-26T21:37:17+06:00"
+    },
+    {
       "name": "File pass",
       "file": "File pass.apk",
       "details": "file transfer",
