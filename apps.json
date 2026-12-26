@@ -31,6 +31,16 @@
       "updated": "2026-12-12T23:17:18+06:00"
     },
     {
+      "name": "My promt",
+      "file": "My promt.APK",
+      "details": "",
+      "url": "My%20promt.APK",
+      "icon": "My%20promt.png?v=b9bfc342",
+      "size": 9834715,
+      "sha256": "1530d50104a4c4e892dbd7a5f6d6117ea7f2cc2a73fb3030725e38bd3ce91334",
+      "updated": "2026-12-26T20:53:20+06:00"
+    },
+    {
       "name": "my_store",
       "file": "my_store.apk",
       "details": "",
