@@ -369,19 +369,15 @@ async function startDownload(a) {
     if (res && !res.ok) throw new Error("This file is no longer available. Refresh the app list and try again.");
     renderSheet(a, "work", "Downloading...", a.file);
     await sleep(600);
-    if (hasBridge()) window.MyStoreApp.downloadApk(new URL(a.url, location.href).href, a.file);
-    else {
-      const l = document.createElement("a");
-      l.href = a.url; l.download = a.file; l.rel = "noopener";
-      document.body.appendChild(l); l.click(); l.remove();
-    }
+    const l = document.createElement("a");
+    l.href = a.url; l.download = a.file; l.rel = "noopener";
+    document.body.appendChild(l); l.click(); l.remove();
     setBusy(false);
-    const bridge = hasBridge();
-    renderSheet(a, "ok", "Download Started", bridge || !ANDROID ? a.file : "Tap the download notification to install.",
-      bridge ? `<div class="df"><button class="btn p" data-act="opendl" data-id="${esc(a.file)}">Open</button></div>`
-        : ANDROID ? "" : '<div class="df"><button class="btn p" data-act="sheetclose">Close</button></div>');
+    prefetchShare(a);
+    renderSheet(a, "ok", "Download Started", a.file,
+      `<div class="df"><button class="btn p" data-act="share" data-id="${esc(a.file)}"><span class="bl">${SHARE_ICON}Share</span></button></div>`);
     toast("Download Started");
-    startDownload.t = setTimeout(() => closeDialog(sh), bridge ? 12000 : ANDROID ? 8000 : 5000);
+    startDownload.t = setTimeout(() => closeDialog(sh), 15000);
   } catch (e) {
     setBusy(false);
     renderSheet(a, "err", "Download failed", e.message || "Something went wrong. Please try again.",
@@ -389,13 +385,27 @@ async function startDownload(a) {
   }
 }
 
-const ANDROID = /Android/i.test(navigator.userAgent);
-/* A normal web page may not open the downloaded file or the installer. Inside the store's own Android app, that app adds
-   window.MyStoreApp (downloadApk, openApk), and then the Open button really starts the installer. */
-const hasBridge = () => !!(window.MyStoreApp && window.MyStoreApp.downloadApk && window.MyStoreApp.openApk);
-function openApk(file) {
+/* Share: opens the phone's own share sheet, where any app, "Save to Files", Bluetooth etc. can be chosen.
+   The APK itself is shared when the browser allows it, otherwise the download link is shared. */
+const SHARE_ICON = '<svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5l6.8-4M8.6 13.5l6.8 4"/></svg>';
+const shareCache = new Map();
+function prefetchShare(a) {
+  if (!navigator.canShare || (a.size && a.size > 60 * 1024 * 1024) || shareCache.has(a.file)) return;
+  shareCache.clear();
+  shareCache.set(a.file, fetch(a.url).then(r => r.ok ? r.blob() : null)
+    .then(b => b && new File([b], a.file, { type: "application/vnd.android.package-archive" })).catch(() => null));
+}
+async function shareApp(a) {
   clearTimeout(startDownload.t);
-  try { window.MyStoreApp.openApk(file); } catch (e) { toast("Couldn't open the installer"); }
+  const url = new URL(a.url, location.href).href, title = prettyName(a.id);
+  if (navigator.share) {
+    try {
+      const f = await Promise.race([shareCache.get(a.file) || null, sleep(1500).then(() => null)]);
+      if (f && navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title }); return; }
+    } catch (e) { if (e && e.name === "AbortError") return; }
+    try { await navigator.share({ title, text: title, url }); return; } catch (e) { if (e && e.name === "AbortError") return; }
+  }
+  try { await navigator.clipboard.writeText(url); toast("Link copied"); } catch (e) { toast("Couldn't share"); }
 }
 
 function openDetails(a) {
@@ -421,10 +431,10 @@ document.addEventListener("click", e => {
   const act = b && b.dataset.act;
   if (act === "close") return closeDialog($("dlg"));
   if (act === "sheetclose") { clearTimeout(startDownload.t); return closeDialog($("sheet")); }
-  if (act === "opendl") return openApk(b.dataset.id);
   const id = b && b.dataset.id ? b.dataset.id : card && card.dataset.id;
-  const a = id && findApp(id);
+  const a = id && (findApp(id) || (state.store && state.store.file === id ? state.store : null));
   if (!a) return;
+  if (act === "share") return shareApp(a);
   if (act === "dl" || act === "retry") { if ($("dlg").open) closeDialog($("dlg")); startDownload(a); }
   else openDetails(a);
 });
