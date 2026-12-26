@@ -1,53 +1,54 @@
-
-[
-  {
-    "name": "File pass",
-    "file": "File pass.apk",
-    "details": "file transfer",
-    "url": "File%20pass.apk",
-    "icon": "File%20pass.png?v=f5dca22e",
-    "size": 5596784,
-    "sha256": "73f2de9552b26f0ab8a36b66fc3cad4ee8a5d6e49f340c57e1573fa87234354c",
-    "updated": "2026-12-12T22:26:27+06:00"
-  },
-  {
-    "name": "Flappy Bird",
-    "file": "Flappy Bird.apk",
-    "details": "",
-    "url": "Flappy%20Bird.apk",
-    "icon": "Flappy%20Bird.png?v=1c4af6d5",
-    "size": 5170899,
-    "sha256": "eb10774cc06f7fcb8f259966a8c9bda87e310ff200b2452b59a694f6ae3b90ce",
-    "updated": "2026-12-12T23:17:18+06:00"
-  },
-  {
-    "name": "My promt",
-    "file": "My promt.APK",
-    "details": "",
-    "url": "My%20promt.APK",
-    "icon": "My%20promt.png?v=b9bfc342",
-    "size": 9834715,
-    "sha256": "1530d50104a4c4e892dbd7a5f6d6117ea7f2cc2a73fb3030725e38bd3ce91334",
-    "updated": "2026-12-26T20:53:20+06:00"
-  },
-  {
-    "name": "my_store",
-    "file": "my_store.apk",
-    "details": "",
-    "url": "my_store.apk",
-    "icon": null,
-    "size": 9912192,
-    "sha256": "970aa82156df0aa777e8f4efea166d2faea59c354d57f293d6faa6b0aa984c93",
-    "updated": "2026-12-25T21:45:52+06:00"
-  },
-  {
-    "name": "x note",
-    "file": "x note.apk",
-    "details": "",
-    "url": "x%20note.apk",
-    "icon": "x%20note.png?v=2d6b454a",
-    "size": 1147900,
-    "sha256": "0602b7d3e781da08763e767d1725e5896392ebc0bc0bdcb1c834456a80ed7ac6",
-    "updated": "2026-12-12T22:00:20+06:00"
-  }
-]
+{
+  "apps": [
+    {
+      "name": "File pass",
+      "file": "File pass.apk",
+      "details": "file transfer",
+      "url": "File%20pass.apk",
+      "icon": "File%20pass.png?v=f5dca22e",
+      "size": 5596784,
+      "sha256": "73f2de9552b26f0ab8a36b66fc3cad4ee8a5d6e49f340c57e1573fa87234354c",
+      "updated": "2026-12-12T22:26:27+06:00"
+    },
+    {
+      "name": "Flappy Bird",
+      "file": "Flappy Bird.apk",
+      "details": "",
+      "url": "Flappy%20Bird.apk",
+      "icon": "Flappy%20Bird.png?v=1c4af6d5",
+      "size": 5170899,
+      "sha256": "eb10774cc06f7fcb8f259966a8c9bda87e310ff200b2452b59a694f6ae3b90ce",
+      "updated": "2026-12-12T23:17:18+06:00"
+    },
+    {
+      "name": "My promt",
+      "file": "My promt.APK",
+      "details": "",
+      "url": "My%20promt.APK",
+      "icon": "My%20promt.png?v=b9bfc342",
+      "size": 9834715,
+      "sha256": "1530d50104a4c4e892dbd7a5f6d6117ea7f2cc2a73fb3030725e38bd3ce91334",
+      "updated": "2026-12-26T20:53:20+06:00"
+    },
+    {
+      "name": "my_store",
+      "file": "my_store.apk",
+      "details": "",
+      "url": "my_store.apk",
+      "icon": null,
+      "size": 9912192,
+      "sha256": "970aa82156df0aa777e8f4efea166d2faea59c354d57f293d6faa6b0aa984c93",
+      "updated": "2026-12-25T21:45:52+06:00"
+    },
+    {
+      "name": "x note",
+      "file": "x note.apk",
+      "details": "",
+      "url": "x%20note.apk",
+      "icon": "x%20note.png?v=2d6b454a",
+      "size": 1147900,
+      "sha256": "0602b7d3e781da08763e767d1725e5896392ebc0bc0bdcb1c834456a80ed7ac6",
+      "updated": "2026-12-12T22:00:20+06:00"
+    }
+  ]
+}
