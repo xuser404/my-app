@@ -271,6 +271,11 @@ function preloadIcons(apps) {
   return Promise.all(apps.filter(a => a.icon).slice(0, 24).map(a => one(a.icon)));
 }
 
+/* An entry whose APK file no longer exists (apps.json not regenerated yet) is dropped at once. Only a clear 404/410 removes it. */
+function filterAlive(apps) {
+  return Promise.all(apps.map(a => fetch(a.url, { method: "HEAD", cache: "no-cache" }).then(r => r.status !== 404 && r.status !== 410, () => true)));
+}
+
 /* While loading, only the card-shaped layer is shown. Everything (list + icons) loads first, then all apps appear together. */
 async function scan(force) {
   if (state.scanning) return;
@@ -279,19 +284,24 @@ async function scan(force) {
   try { cached = localStorage.getItem(MCACHE); } catch (e) { /* ignore */ }
   /* the loading placeholders match the number of apps that will really be listed (my_store.apk is the store itself, never a card) */
   if (cached) { try { n = Math.max(1, Math.min(parseManifest(cached).filter(a => a.file.toLowerCase() !== "my_store.apk").length, 8)); } catch (e) { cached = null; } }
+  let saved = 0;
+  try { saved = +localStorage.getItem("myapp:n") || 0; } catch (e) { /* ignore */ }
+  if (saved) n = Math.min(saved, 8);
   const fresh = !state.apps.length, t0 = performance.now();
   if (fresh) showLoading(n);
   try {
     let text;
     try { text = await fetchManifest(force); }
     catch (e) { if (!cached) throw e; text = cached; if (force) toast("Couldn't refresh"); }
-    const apps = parseManifest(text);
-    await Promise.all([preloadIcons(apps), fresh ? sleep(Math.max(0, 450 - (performance.now() - t0))) : null]);
+    let apps = parseManifest(text);
+    const [alive] = await Promise.all([filterAlive(apps), preloadIcons(apps), fresh ? sleep(Math.max(0, 450 - (performance.now() - t0))) : null]);
+    apps = apps.filter((_, i) => alive[i]);
     const l = $("list");
     if (l.querySelector(".skel")) { l.classList.add("clearing"); await sleep(260); l.classList.remove("clearing"); }
     const store = apps.find(a => a.file.toLowerCase() === "my_store.apk") || null;
     state.store = store; state.loaded = true;
     state.apps = apps.filter(a => a !== store); render();
+    try { localStorage.setItem("myapp:n", String(state.apps.length)); } catch (e) { /* ignore */ }
     if (text !== cached) { try { localStorage.setItem(MCACHE, text); } catch (e) { /* ignore */ } }
   } catch (e) {
     if (state.apps.length) { if (force) toast("Couldn't refresh"); }
