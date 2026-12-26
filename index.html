@@ -369,15 +369,19 @@ async function startDownload(a) {
     if (res && !res.ok) throw new Error("This file is no longer available. Refresh the app list and try again.");
     renderSheet(a, "work", "Downloading...", a.file);
     await sleep(600);
-    const l = document.createElement("a");
-    l.href = a.url; l.download = a.file; l.rel = "noopener";
-    document.body.appendChild(l); l.click(); l.remove();
+    if (hasBridge()) window.MyStoreApp.downloadApk(new URL(a.url, location.href).href, a.file);
+    else {
+      const l = document.createElement("a");
+      l.href = a.url; l.download = a.file; l.rel = "noopener";
+      document.body.appendChild(l); l.click(); l.remove();
+    }
     setBusy(false);
-    renderSheet(a, "ok", "Download Started", a.file, ANDROID
-      ? '<div class="df"><button class="btn p" data-act="opendl">Open</button></div>'
-      : '<div class="df"><button class="btn p" data-act="sheetclose">Close</button></div>');
+    const bridge = hasBridge();
+    renderSheet(a, "ok", "Download Started", bridge || !ANDROID ? a.file : "Tap the download notification to install.",
+      bridge ? `<div class="df"><button class="btn p" data-act="opendl" data-id="${esc(a.file)}">Open</button></div>`
+        : ANDROID ? "" : '<div class="df"><button class="btn p" data-act="sheetclose">Close</button></div>');
     toast("Download Started");
-    startDownload.t = setTimeout(() => closeDialog(sh), ANDROID ? 12000 : 5000);
+    startDownload.t = setTimeout(() => closeDialog(sh), bridge ? 12000 : ANDROID ? 8000 : 5000);
   } catch (e) {
     setBusy(false);
     renderSheet(a, "err", "Download failed", e.message || "Something went wrong. Please try again.",
@@ -386,21 +390,12 @@ async function startDownload(a) {
 }
 
 const ANDROID = /Android/i.test(navigator.userAgent);
-/* A web page is not allowed to open the downloaded file or the installer. Best effort: ask Android to open the Downloads app.
-   If the browser/phone refuses (the page stays in front), show where to tap instead. */
-function openDownloads() {
+/* A normal web page may not open the downloaded file or the installer. Inside the store's own Android app, that app adds
+   window.MyStoreApp (downloadApk, openApk), and then the Open button really starts the installer. */
+const hasBridge = () => !!(window.MyStoreApp && window.MyStoreApp.downloadApk && window.MyStoreApp.openApk);
+function openApk(file) {
   clearTimeout(startDownload.t);
-  let left = false;
-  const onHide = () => { if (document.hidden) left = true; };
-  document.addEventListener("visibilitychange", onHide);
-  const l = document.createElement("a");
-  l.href = "intent:#Intent;action=android.intent.action.VIEW_DOWNLOADS;end";
-  document.body.appendChild(l); l.click(); l.remove();
-  setTimeout(() => {
-    document.removeEventListener("visibilitychange", onHide);
-    const sub = $("sheet").querySelector(".sub");
-    if (!left && sub) sub.textContent = "Tap the download notification, or open your Downloads app, to install.";
-  }, 1300);
+  try { window.MyStoreApp.openApk(file); } catch (e) { toast("Couldn't open the installer"); }
 }
 
 function openDetails(a) {
@@ -426,7 +421,7 @@ document.addEventListener("click", e => {
   const act = b && b.dataset.act;
   if (act === "close") return closeDialog($("dlg"));
   if (act === "sheetclose") { clearTimeout(startDownload.t); return closeDialog($("sheet")); }
-  if (act === "opendl") return openDownloads();
+  if (act === "opendl") return openApk(b.dataset.id);
   const id = b && b.dataset.id ? b.dataset.id : card && card.dataset.id;
   const a = id && findApp(id);
   if (!a) return;
